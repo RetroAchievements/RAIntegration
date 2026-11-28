@@ -347,10 +347,15 @@ std::string AchievementLogicSerializer::BuildMemRefChain(const std::vector<ra::d
         if (pArrayNote)
         {
             nAddress += vChain.at(i).nElementIndex * pArrayNote->GetElementSize();
-            pNote = vChain.at(++i).pMemoryNote;
-            Expects(pNote != nullptr);
 
-            nAddress += pNote->GetAddress();
+            // an array note may be the leaf of the chain, in which case we should not try to consume it
+            if (i + 1 < vChain.size())
+            {
+                pNote = vChain.at(++i).pMemoryNote;
+                Expects(pNote != nullptr);
+
+                nAddress += pNote->GetAddress();
+            }
         }
 
         if (nBitmaskOffset != std::string::npos)

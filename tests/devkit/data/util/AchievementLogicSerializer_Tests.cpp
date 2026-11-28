@@ -3,6 +3,7 @@
 #include "context/mocks/MockConsoleContext.hh"
 #include "context/mocks/MockEmulatorMemoryContext.hh"
 
+#include "data/models/ArrayMemoryNoteModel.hh"
 #include "data/models/PointerMemoryNoteModel.hh"
 
 #include "testutil/CppUnitTest.hh"
@@ -55,6 +56,30 @@ public:
 
         std::string sSerialized = AchievementLogicSerializer::BuildMemRefChain(*pNote, *note3);
         Assert::AreEqual(std::string("I:0xX1234_I:0xX0438_M:0xH0008"), sSerialized);
+    }
+
+    TEST_METHOD(TestBuildMemRefChainArrayLeaf)
+    {
+        ra::context::mocks::MockConsoleContext mockConsoleContext;
+        ra::context::mocks::MockEmulatorMemoryContext mockEmulatorMemoryContext;
+
+        const std::wstring sNote =
+            L"[32-bit] Pointer\r\n"
+            L"+0x00: [10x4 bytes] Array";
+        auto pNote = Parse(sNote);
+        pNote->SetAddress(0x1234);
+        pNote->UpdateBaseAddress(0x1234, mockEmulatorMemoryContext, nullptr);
+
+        const auto* pArray = dynamic_cast<const ra::data::models::ArrayMemoryNoteModel*>(pNote->GetNoteAtOffset(0x00));
+        Assert::IsNotNull(pArray);
+        Ensures(pArray != nullptr);
+
+        std::vector<ra::data::models::MemoryNoteModel::Reference> vChain;
+        vChain.emplace_back(pNote.get(), pNote->GetAddress(), 0);
+        vChain.emplace_back(pArray, pArray->GetAddress(), 0);
+
+        Assert::AreEqual(std::string("I:0xX1234_M:0xG0000"),
+            AchievementLogicSerializer::BuildMemRefChain(vChain));
     }
 
     TEST_METHOD(TestBuildMemRefChain24Bit)

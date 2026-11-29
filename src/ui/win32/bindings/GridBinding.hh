@@ -137,6 +137,7 @@ private:
     bool m_bForceRepaintItems = false;
     bool m_bRedrawSuspended = false;
     bool m_bUpdateSelectedItemStates = false;
+    bool m_bRedrawQueued = false;
     int m_nPendingUpdates = 0;
     int m_nAdjustingScrollOffset = 0;
 

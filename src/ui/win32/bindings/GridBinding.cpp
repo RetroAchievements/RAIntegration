@@ -730,7 +730,8 @@ void GridBinding::OnBeginViewModelCollectionUpdate() noexcept
 
 void GridBinding::OnEndViewModelCollectionUpdate()
 {
-    Redraw();
+    if (m_bForceRepaint || m_bForceRepaintItems || m_bRedrawSuspended || m_bUpdateSelectedItemStates)
+        Redraw();
 }
 
 void GridBinding::Redraw()
@@ -739,7 +740,15 @@ void GridBinding::Redraw()
     {
         if (!WindowBinding::IsOnUIThread())
         {
-            WindowBinding::InvokeOnUIThread([this]() { Redraw(); }, this);
+            if (!m_bRedrawQueued)
+            {
+                m_bRedrawQueued = true;
+                WindowBinding::InvokeOnUIThread([this]()
+                {
+                    m_bRedrawQueued = false;
+                    Redraw();
+                }, this);
+            }
             return;
         }
 

@@ -401,7 +401,7 @@ MemoryNoteParser::TokenType MemoryNoteParser::NextToken(std::wstring& sWord) con
 
 void UnknownMemoryNoteModel::ExtractSizeFromLine(std::wstring_view svLine)
 {
-    auto nScanIndex = 0;
+    size_t nScanIndex = 0;
     do
     {
         const auto nOpeningBracketIndex = svLine.find(L'[', nScanIndex);

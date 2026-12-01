@@ -62,25 +62,19 @@ void MultiLineGridBinding::OnViewModelAdded(gsl::index nIndex)
         }
     }
 
-    if (!m_vmItems->IsUpdating())
-        OnEndViewModelCollectionUpdate();
-    else
-        SuspendRedraw();
+    InvalidateItems();
 }
 
 void MultiLineGridBinding::OnViewModelRemoved(gsl::index nIndex)
 {
     m_vItemMetrics.erase(m_vItemMetrics.begin() + nIndex);
 
-    if (!m_vmItems->IsUpdating())
-        OnEndViewModelCollectionUpdate();
-    else
-        SuspendRedraw();
+    InvalidateItems();
 }
 
 void MultiLineGridBinding::OnViewModelStringValueChanged(gsl::index nIndex, const StringModelProperty::ChangeArgs& args)
 {
-    bool bRebuildAll = false;
+    bool bLinesChanged = false;
 
     auto& pPropertyMapping = GetPropertyColumnMapping(args.Property.GetKey());
 
@@ -131,11 +125,8 @@ void MultiLineGridBinding::OnViewModelStringValueChanged(gsl::index nIndex, cons
                             nLinesNeeded = gsl::narrow_cast<unsigned int>(pPair.second.size()) + 1;
                     }
 
-                    if (!m_vmItems->IsUpdating())
-                    {
-                        if (nLinesNeeded != pItemMetrics.nNumLines)
-                            bRebuildAll = true;
-                    }
+                    if (nLinesNeeded != pItemMetrics.nNumLines)
+                        bLinesChanged = true;
                 }
             }
 
@@ -144,23 +135,15 @@ void MultiLineGridBinding::OnViewModelStringValueChanged(gsl::index nIndex, cons
         } while (nDependentColumns);
     }
 
-    if (bRebuildAll)
-        Redraw();
+    if (bLinesChanged)
+        InvalidateItems();
     else
         UpdateDependentColumns(nIndex, pPropertyMapping.nDependentColumns);
 }
 
-void MultiLineGridBinding::Redraw()
-{
-    InvokeOnUIThread([this]() {
-        GridBinding::UpdateAllItems();
-        GridBinding::Redraw();
-    });
-}
-
 int MultiLineGridBinding::GetMaxCharsForColumn(gsl::index nColumn) const
 {
-    return std::max(m_vColumnWidths.at(nColumn) / 6, 32);
+    return std::max(m_vColumnWidths.at(nColumn) / 8, 32);
 }
 
 void MultiLineGridBinding::UpdateLineBreaks(gsl::index nIndex, gsl::index nColumn, const ra::ui::win32::bindings::GridColumnBinding* pColumn, size_t nChars)

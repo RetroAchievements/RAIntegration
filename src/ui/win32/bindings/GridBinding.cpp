@@ -730,7 +730,7 @@ void GridBinding::OnBeginViewModelCollectionUpdate() noexcept
 
 void GridBinding::OnEndViewModelCollectionUpdate()
 {
-    if (m_bForceRepaint || m_bForceRepaintItems || m_bRedrawSuspended || m_bUpdateSelectedItemStates)
+    if (m_bForceRepaint || m_bForceRepaintItems || m_bRedrawSuspended || m_bUpdateSelectedItemStates || m_bCheckItems)
         Redraw();
 }
 
@@ -750,6 +750,12 @@ void GridBinding::Redraw()
                 }, this);
             }
             return;
+        }
+
+        if (m_bCheckItems)
+        {
+            UpdateAllItems();
+            m_bCheckItems = false;
         }
 
         if (m_bRedrawSuspended)
@@ -795,6 +801,16 @@ void GridBinding::SuspendRedraw()
             SendMessage(m_hWnd, WM_SETREDRAW, FALSE, 0);
         });
     }
+}
+
+void GridBinding::InvalidateItems()
+{
+    m_bCheckItems = true;
+
+    if (!m_vmItems->IsUpdating())
+        Redraw();
+    else
+        SuspendRedraw();
 }
 
 void GridBinding::UpdateSelectedItemStates()

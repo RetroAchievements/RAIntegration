@@ -65,7 +65,8 @@ public:
     uint32_t GetBytesPerElement() const noexcept { return m_nBytesPerElement; }
 
 private:
-    void ExtractSize(std::wstring_view sNote);
+    void ExtractSizeFromLine(std::wstring_view svLine);
+    void ExtractSize(std::wstring_view svNote);
     static Memory::Size GetImpliedPointerSize();
 
     uint32_t m_nBytesPerElement = 0;
@@ -170,7 +171,7 @@ void UnknownMemoryNoteModel::Parse(std::wstring_view svNote, std::wstring_view s
 
         if (!svLine.empty())
         {
-            ExtractSize(svLine);
+            ExtractSizeFromLine(svLine);
 
             // If a size was found, stop processing.
             if (m_nMemSize != Memory::Size::Unknown)
@@ -398,10 +399,36 @@ MemoryNoteParser::TokenType MemoryNoteParser::NextToken(std::wstring& sWord) con
     return TokenType::Other;
 }
 
-void UnknownMemoryNoteModel::ExtractSize(std::wstring_view sNote)
+void UnknownMemoryNoteModel::ExtractSizeFromLine(std::wstring_view svLine)
+{
+    auto nScanIndex = 0;
+    do
+    {
+        const auto nOpeningBracketIndex = svLine.find(L'[', nScanIndex);
+        if (nOpeningBracketIndex == std::wstring::npos)
+            break;
+
+        const auto nClosingBracketIndex = svLine.find(L']', nOpeningBracketIndex + 1);
+        if (nClosingBracketIndex == std::wstring::npos)
+            break;
+
+        const auto svAnnotation = svLine.substr(nOpeningBracketIndex + 1, nClosingBracketIndex - nOpeningBracketIndex - 1);
+        ExtractSize(svAnnotation);
+
+        // If a size was found, stop processing.
+        if (m_nMemSize != Memory::Size::Unknown)
+            return;
+
+        nScanIndex = nClosingBracketIndex + 1;
+    } while (true);
+
+    ExtractSize(svLine);
+}
+
+void UnknownMemoryNoteModel::ExtractSize(std::wstring_view svNote)
 {
     // "Nbit" smallest possible note - and that's just the size annotation
-    if (sNote.length() < 4)
+    if (svNote.length() < 4)
         return;
 
     bool bBytesFromBits = false;
@@ -413,7 +440,7 @@ void UnknownMemoryNoteModel::ExtractSize(std::wstring_view sNote)
     uint32_t nElementCount = 0;
 
     std::wstring sPreviousWord, sWord;
-    const MemoryNoteParser parser(sNote);
+    const MemoryNoteParser parser(svNote);
     do
     {
         const auto nTokenType = parser.NextToken(sWord);

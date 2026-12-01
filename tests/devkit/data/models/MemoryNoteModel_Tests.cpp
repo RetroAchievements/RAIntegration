@@ -108,6 +108,7 @@ public:
         TestNoteSize(L"Test (6 bytes)", 6U, Memory::Size::Array);
         TestNoteSize(L"[2byte] Test", 2U, Memory::Size::SixteenBit);
         TestNoteSize(L"[100 Bytes] Test", 100U, Memory::Size::Array);
+        TestNoteSize(L"[16-bit Missing closing bracket", 2U, Memory::Size::SixteenBit);
 
         TestNoteSize(L"[float] Test", 4U, Memory::Size::Float);
         TestNoteSize(L"[float32] Test", 4U, Memory::Size::Float);
@@ -123,6 +124,8 @@ public:
         TestNoteSize(L"[32-bit] pointer to float", 4U, Memory::Size::ThirtyTwoBit);
         TestNoteSize(L"[8-bit] can double down", 1U, Memory::Size::EightBit);
         TestNoteSize(L"can double down [8-bit]", 1U, Memory::Size::EightBit);
+        TestNoteSize(L"[32-bit] double damage", 4U, Memory::Size::ThirtyTwoBit);
+        TestNoteSize(L"[EU] [32-bit] double damage", 4U, Memory::Size::ThirtyTwoBit);
 
         TestNoteSize(L"[64-bit double] Test", 8U, Memory::Size::Double32);
         TestNoteSize(L"[64-bit double BE] Test", 8U, Memory::Size::Double32BigEndian);
@@ -155,6 +158,7 @@ public:
 
         TestNoteSize(L"100 32-bit pointers [400 bytes]", 400U, Memory::Size::Array);
         TestNoteSize(L"[400 bytes] 100 32-bit pointers", 400U, Memory::Size::Array);
+        TestNoteSize(L"Sprite array[]", 1U, Memory::Size::Unknown);
 
         TestNoteSize(L"[10x16 bytes] Sprite data", 160U, Memory::Size::Array);
         TestNoteSize(L"[32-bit] 4x4 model", 4U, Memory::Size::ThirtyTwoBit);

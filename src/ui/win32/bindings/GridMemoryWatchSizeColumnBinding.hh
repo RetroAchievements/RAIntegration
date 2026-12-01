@@ -5,8 +5,6 @@
 #include "GridBinding.hh"
 #include "GridLookupColumnBinding.hh"
 
-#include "ui\viewmodels\MemoryWatchViewModel.hh"
-
 namespace ra {
 namespace ui {
 namespace win32 {
@@ -28,11 +26,6 @@ public:
             return sLabel;
 
         return ra::data::Memory::SizeString(ra::itoe<ra::data::Memory::Size>(nValue));
-    }
-
-    HWND CreateInPlaceEditor(HWND hParent, InPlaceEditorInfo& pInfo) override
-    {
-        return ra::ui::win32::bindings::GridLookupColumnBinding::CreateInPlaceEditor(hParent, pInfo);
     }
 };
 

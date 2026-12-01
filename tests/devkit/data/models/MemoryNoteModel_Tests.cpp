@@ -180,6 +180,10 @@ public:
         TestNoteFormat(L"[16-bit] Test", Memory::Format::Dec);
 
         TestNoteFormat(L"[16-bit BCD] Test", Memory::Format::Hex);
+        TestNoteFormat(L"[16-bit] Test (BCD)", Memory::Format::Hex);
+        TestNoteFormat(L"BCD score", Memory::Format::Hex);
+        TestNoteFormat(L"BCD score [4-bytes]", Memory::Format::Hex);
+        TestNoteFormat(L"[16-bit] Test (hex)", Memory::Format::Hex);
     }
 
     TEST_METHOD(TestTrimSize)

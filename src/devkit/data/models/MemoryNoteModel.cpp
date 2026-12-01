@@ -399,6 +399,46 @@ MemoryNoteParser::TokenType MemoryNoteParser::NextToken(std::wstring& sWord) con
     return TokenType::Other;
 }
 
+static Memory::Format CheckForFormatAnnotation(std::wstring_view svLine)
+{
+    wchar_t sWord[6] = {};
+    auto pIter = svLine.cbegin();
+    const auto pEnd = svLine.cend();
+    while (pIter < pEnd)
+    {
+        size_t nWordLength = 0;
+        while (ra::util::String::IsAlNum(*pIter))
+        {
+            ++nWordLength;
+
+            if (++pIter == pEnd)
+                break;
+        }
+
+        if (nWordLength == 3)
+        {
+            --pIter;
+            sWord[2] = gsl::narrow_cast<wchar_t>(tolower(*pIter--));
+            sWord[1] = gsl::narrow_cast<wchar_t>(tolower(*pIter--));
+            sWord[0] = gsl::narrow_cast<wchar_t>(tolower(*pIter));
+            pIter += 3;
+
+            const std::wstring_view svWord(sWord, 3);
+            if (svWord.compare(L"hex") == 0)
+                return Memory::Format::Hex;
+            if (svWord.compare(L"bcd") == 0)
+                return Memory::Format::Hex;
+        }
+
+        if (pIter == pEnd)
+            break;
+
+        ++pIter;
+    }
+
+    return Memory::Format::Unknown;
+}
+
 void UnknownMemoryNoteModel::ExtractSizeFromLine(std::wstring_view svLine)
 {
     size_t nScanIndex = 0;
@@ -417,7 +457,13 @@ void UnknownMemoryNoteModel::ExtractSizeFromLine(std::wstring_view svLine)
 
         // If a size was found, stop processing.
         if (m_nMemSize != Memory::Size::Unknown)
+        {
+            // If a format was not identified, check for a secondary format annotation.
+            if (m_nMemFormat == Memory::Format::Unknown)
+                m_nMemFormat = CheckForFormatAnnotation(svLine);
+
             return;
+        }
 
         nScanIndex = nClosingBracketIndex + 1;
     } while (true);

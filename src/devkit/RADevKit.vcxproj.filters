@@ -365,6 +365,9 @@
     <ClCompile Include="data\models\ArrayMemoryNoteModel.cpp">
       <Filter>data\models</Filter>
     </ClCompile>
+    <ClCompile Include="services\ServiceLocator.cpp">
+      <Filter>services</Filter>
+    </ClCompile>
     <ClCompile Include="util\MD5.cpp">
       <Filter>util</Filter>
     </ClCompile>

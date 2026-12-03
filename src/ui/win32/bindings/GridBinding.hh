@@ -83,7 +83,8 @@ public:
 protected:
     void SuspendRedraw();
     void UpdateLayout();
-    virtual void Redraw();
+    void Redraw();
+    void InvalidateItems();
     virtual void UpdateAllItems();
     virtual void UpdateItems(gsl::index nColumn);
     virtual void UpdateCell(gsl::index nIndex, gsl::index nColumnIndex);
@@ -137,6 +138,8 @@ private:
     bool m_bForceRepaintItems = false;
     bool m_bRedrawSuspended = false;
     bool m_bUpdateSelectedItemStates = false;
+    bool m_bCheckItems = false;
+    bool m_bRedrawQueued = false;
     int m_nPendingUpdates = 0;
     int m_nAdjustingScrollOffset = 0;
 

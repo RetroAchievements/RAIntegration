@@ -32,7 +32,6 @@ protected:
     void UpdateAllItems() override;
     void UpdateItems(gsl::index nColumn) override;
     void UpdateCell(gsl::index nIndex, gsl::index nColumnIndex) override;
-    void Redraw() override;
 
     void OnViewModelStringValueChanged(gsl::index nIndex, const StringModelProperty::ChangeArgs& args) override;
     void OnViewModelAdded(gsl::index nIndex) override;
@@ -55,7 +54,6 @@ private:
         std::wstring& sText, const unsigned int nAvailableLines);
 
     std::vector<ItemMetrics> m_vItemMetrics;
-    bool m_bItemMetricsStale = false;
     gsl::index m_nLastClickedItem = 0;
 };
 

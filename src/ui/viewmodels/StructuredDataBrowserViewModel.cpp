@@ -1,7 +1,5 @@
 #include "StructuredDataBrowserViewModel.hh"
 
-#include "RA_Defs.h"
-
 #include "context\IConsoleContext.hh"
 #include "context\IEmulatorMemoryContext.hh"
 
@@ -14,6 +12,8 @@
 #include "services\ServiceLocator.hh"
 
 #include "ui\viewmodels\WindowManager.hh"
+
+#include "util\Strings.hh"
 
 namespace ra {
 namespace ui {

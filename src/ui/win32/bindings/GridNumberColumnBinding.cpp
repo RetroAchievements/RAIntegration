@@ -1,10 +1,8 @@
 #include "GridNumberColumnBinding.hh"
 
-#include "GridBinding.hh"
-
-#include "RA_Defs.h"
-
 #include "ui\viewmodels\MessageBoxViewModel.hh"
+
+#include "util\Strings.hh"
 
 namespace ra {
 namespace ui {

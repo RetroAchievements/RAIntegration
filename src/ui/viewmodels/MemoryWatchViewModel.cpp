@@ -1,6 +1,5 @@
 #include "MemoryWatchViewModel.hh"
 
-#include "RA_Defs.h"
 #include "util\Strings.hh"
 
 #include "context\IConsoleContext.hh"

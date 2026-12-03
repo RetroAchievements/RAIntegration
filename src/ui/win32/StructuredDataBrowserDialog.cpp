@@ -1,6 +1,5 @@
 #include "StructuredDataBrowserDialog.hh"
 
-#include "RA_Defs.h"
 #include "RA_Resource.h"
 
 #include "ui\win32\bindings\GridAddressColumnBinding.hh"

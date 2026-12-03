@@ -1,6 +1,5 @@
 #include "TriggerConditionViewModel.hh"
 
-#include "RA_Defs.h"
 #include "util\Strings.hh"
 
 #include "context\IEmulatorMemoryContext.hh"

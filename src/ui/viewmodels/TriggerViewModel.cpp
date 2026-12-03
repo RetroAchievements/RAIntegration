@@ -1,7 +1,5 @@
 #include "TriggerViewModel.hh"
 
-#include "RA_Defs.h"
-
 #include "context\IRcClient.hh"
 
 #include "util\Strings.hh"

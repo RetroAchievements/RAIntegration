@@ -1,8 +1,5 @@
 #include "WindowsHttpRequester.hh"
 
-#include "RA_Defs.h"
-
-#include "util\Log.hh"
 #include "util\Strings.hh"
 
 #include "services\impl\StringTextWriter.hh"

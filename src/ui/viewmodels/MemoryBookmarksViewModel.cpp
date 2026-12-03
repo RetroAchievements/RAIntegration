@@ -1,6 +1,5 @@
 #include "MemoryBookmarksViewModel.hh"
 
-#include "RA_Defs.h"
 #include "util\Json.hh"
 #include "util\Strings.hh"
 

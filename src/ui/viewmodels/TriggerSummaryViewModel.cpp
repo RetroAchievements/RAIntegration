@@ -1,7 +1,5 @@
 #include "TriggerSummaryViewModel.hh"
 
-#include "RA_Defs.h"
-
 #include "context\IEmulatorMemoryContext.hh"
 
 #include "data\Memory.hh"

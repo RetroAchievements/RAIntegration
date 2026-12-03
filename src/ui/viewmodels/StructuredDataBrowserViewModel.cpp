@@ -1227,8 +1227,7 @@ void StructuredDataBrowserViewModel::OnFieldOffsetChanged(gsl::index nIndex, con
 
     const auto nOldOffset = pField->m_nOffset;
     unsigned nOffset;
-    std::wstring sError;
-    if (ra::ParseHex(sNewOffset, 0xFFFFFFFF, nOffset, sError))
+    if (ra::util::String::TryParseUInt32(sNewOffset, nOffset, nullptr, 16))
         pField->m_nOffset = ra::to_signed(nOffset);
 
     pField->FormatOffset();

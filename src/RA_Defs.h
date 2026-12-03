@@ -160,15 +160,4 @@ public:
 //};
 //using namespace RA;
 
-namespace ra {
-bool ParseUnsignedInt(const std::wstring& sValue, unsigned int nMaximumValue, _Out_ unsigned int& nValue, _Out_ std::wstring& sError);
-bool ParseHex(const std::wstring& sValue, unsigned int nMaximumValue, _Out_ unsigned int& nValue, _Out_ std::wstring& sError);
-bool ParseNumeric(const std::wstring& sValue, _Out_ unsigned int& nValue, _Out_ std::wstring& sError);
-bool ParseFloat(const std::wstring& sValue, _Out_ float& fValue, _Out_ std::wstring& sError);
-}
-
-#ifndef UNUSED
-#define UNUSED( x ) ( x );
-#endif
-
 #endif // !RA_DEFS_H

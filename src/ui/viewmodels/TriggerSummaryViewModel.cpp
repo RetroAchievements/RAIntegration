@@ -86,18 +86,6 @@ static bool IsSameMemoryReference(const rc_operand_t& pOperand1, const rc_operan
     return (pOperand1.value.memref == pOperand2.value.memref);
 }
 
-static constexpr uint32_t ParseUInt32(std::wstring_view sValue)
-{
-    uint32_t nValue = 0;
-    for (auto c : sValue)
-    {
-        nValue *= 10;
-        nValue += (c - '0');
-    }
-
-    return nValue;
-}
-
 static void ParseRanges(std::vector<std::pair<uint32_t, uint32_t>>& vRanges, const std::wstring& sIndices)
 {
     const std::wstring_view sRemaining = sIndices;
@@ -111,13 +99,13 @@ static void ParseRanges(std::vector<std::pair<uint32_t, uint32_t>>& vRanges, con
         const auto nDashIndex = sRange.find('-');
         if (nDashIndex == std::wstring::npos)
         {
-            const uint32_t nValue = ParseUInt32(sRange);
+            const uint32_t nValue = ra::util::String::ParseUInt32(sRange);
             vRanges.push_back({ nValue, nValue });
         }
         else
         {
-            const uint32_t nStart = ParseUInt32(sRange.substr(0, nDashIndex));
-            const uint32_t nEnd = ParseUInt32(sRange.substr(nDashIndex + 1));
+            const uint32_t nStart = ra::util::String::ParseUInt32(sRange.substr(0, nDashIndex));
+            const uint32_t nEnd = ra::util::String::ParseUInt32(sRange.substr(nDashIndex + 1));
             vRanges.push_back({ nStart, nEnd });
         }
 

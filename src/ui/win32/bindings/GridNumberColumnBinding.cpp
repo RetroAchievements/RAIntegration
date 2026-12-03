@@ -16,9 +16,14 @@ bool GridNumberColumnBinding::SetText(ra::ui::ViewModelCollectionBase& vmItems, 
     std::wstring sError;
     unsigned int nValue = 0U;
 
-    if (!ra::ParseUnsignedInt(sValue, m_nMaximum, nValue, sError))
+    if (!ra::util::String::TryParseUInt32(sValue, nValue, &sError))
     {
         ra::ui::viewmodels::MessageBoxViewModel::ShowWarningMessage(L"Invalid Input", sError);
+        return false;
+    }
+    else if (nValue > m_nMaximum)
+    {
+        ra::ui::viewmodels::MessageBoxViewModel::ShowWarningMessage(L"Invalid Input", ra::util::String::Printf(L"Value cannot exceed %lu", m_nMaximum));
         return false;
     }
 

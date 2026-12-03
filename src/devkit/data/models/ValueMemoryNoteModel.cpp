@@ -1,9 +1,5 @@
 #include "ValueMemoryNoteModel.hh"
 
-#include "context/IConsoleContext.hh"
-
-#include "services/ServiceLocator.hh"
-
 #include "util/Strings.hh"
 
 namespace ra {

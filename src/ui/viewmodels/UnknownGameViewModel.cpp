@@ -171,10 +171,8 @@ static constexpr unsigned GenerateMask(const std::wstring& sHash, ConsoleID nCon
 
 unsigned UnknownGameViewModel::DecodeID(const std::string& sLine, const std::wstring& sHash, ConsoleID nConsoleId)
 {
-    std::wstring sError;
     unsigned nEncodedId;
-
-    if (ra::ParseHex(ra::util::String::Widen(sLine), 0xFFFFFFFF, nEncodedId, sError))
+    if (ra::util::String::TryParseUInt32(ra::util::String::Widen(sLine), nEncodedId, nullptr, 16))
         return nEncodedId ^ GenerateMask(sHash, nConsoleId);
 
     return 0;

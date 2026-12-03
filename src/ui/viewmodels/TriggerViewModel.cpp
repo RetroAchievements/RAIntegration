@@ -1430,16 +1430,6 @@ void TriggerViewModel::UpdateConditions(const GroupViewModel* pGroup)
         m_vConditions.AddNotifyTarget(m_pConditionsMonitor);
 }
 
-static unsigned int ParseNumeric(const std::wstring& sValue)
-{
-    unsigned int nValue = 0;
-    std::wstring sError;
-    if (ra::ParseNumeric(sValue, nValue, sError))
-        return nValue;
-
-    return 0;
-}
-
 void TriggerViewModel::ToggleDecimal()
 {
     m_vConditions.RemoveNotifyTarget(m_pConditionsMonitor);
@@ -1448,9 +1438,9 @@ void TriggerViewModel::ToggleDecimal()
     for (auto& pItem : m_vConditions)
     {
         if (pItem.GetSourceType() == ra::data::Requirement::OperandType::Value)
-            pItem.SetSourceValue(ParseNumeric(pItem.GetSourceValue()));
+            pItem.SetSourceValue(ra::util::String::ParseUInt32(pItem.GetSourceValue()));
         if (pItem.GetTargetType() == ra::data::Requirement::OperandType::Value)
-            pItem.SetTargetValue(ParseNumeric(pItem.GetTargetValue()));
+            pItem.SetTargetValue(ra::util::String::ParseUInt32(pItem.GetTargetValue()));
     }
 
     m_vConditions.EndUpdate();

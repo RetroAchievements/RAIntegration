@@ -192,7 +192,7 @@ public:
                 std::wstring sError;
                 float fValue = 0.0;
 
-                if (!ParseFloat(sValue, fValue, sError))
+                if (!ra::util::String::TryParseFloat(sValue, fValue, &sError))
                 {
                     ra::ui::viewmodels::MessageBoxViewModel::ShowWarningMessage(L"Invalid Input", sError);
                     return false;
@@ -217,9 +217,14 @@ public:
                     std::wstring sError;
                     unsigned int nValue = 0U;
 
-                    if (!ParseUnsignedInt(sValue, m_nMaximum, nValue, sError))
+                    if (!ra::util::String::TryParseUInt32(sValue, nValue, &sError))
                     {
                         ra::ui::viewmodels::MessageBoxViewModel::ShowWarningMessage(L"Invalid Input", sError);
+                        return false;
+                    }
+                    else if (nValue > m_nMaximum)
+                    {
+                        ra::ui::viewmodels::MessageBoxViewModel::ShowWarningMessage(L"Invalid Input", ra::util::String::Printf(L"Value cannot exceed %u", m_nMaximum));
                         return false;
                     }
 
@@ -235,9 +240,14 @@ public:
                 std::wstring sError;
                 unsigned int nValue = 0U;
 
-                if (!ParseHex(sValue, m_nMaximum, nValue, sError))
+                if (!ra::util::String::TryParseUInt32(sValue, nValue, &sError, 16))
                 {
                     ra::ui::viewmodels::MessageBoxViewModel::ShowWarningMessage(L"Invalid Input", sError);
+                    return false;
+                }
+                else if (nValue > m_nMaximum)
+                {
+                    ra::ui::viewmodels::MessageBoxViewModel::ShowWarningMessage(L"Invalid Input", ra::util::String::Printf(L"Value cannot exceed 0x%02X", m_nMaximum));
                     return false;
                 }
 
@@ -279,9 +289,8 @@ public:
         if (IsAddressType(vmItems, nIndex))
         {
             unsigned int nAddress;
-            std::wstring sError;
             auto sAddress = vmItems.GetItemValue(nIndex, *m_pBoundProperty);
-            if (!ra::ParseHex(sAddress, 0xFFFFFFFF, nAddress, sError))
+            if (!ra::util::String::TryParseUInt32(sAddress, nAddress, nullptr, 16))
                 return false;
 
             if (vmItems.GetItemValue(nIndex, TriggerConditionViewModel::IsIndirectProperty))

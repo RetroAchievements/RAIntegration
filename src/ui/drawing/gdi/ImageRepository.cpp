@@ -285,7 +285,7 @@ std::string ImageRepository::StoreImage(ImageType nType, const std::wstring& sPa
     std::wstring sFilename = GetFilename(nType, sFileMD5);
 
     const auto nLocalIndex = sFilename.rfind(L"local\\");
-    auto sDirectory = sFilename.substr(0, nLocalIndex);
+    auto sDirectory = sFilename.substr(0, nLocalIndex + 5);
     if (!pFileSystem.DirectoryExists(sDirectory))
         pFileSystem.CreateDirectory(sDirectory);
 

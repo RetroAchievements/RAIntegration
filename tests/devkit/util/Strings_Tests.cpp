@@ -265,6 +265,8 @@ public:
         assertParse(L"23", 23U, 0);
         assertParse(L"0x23", 0x23U, 16);
         assertParse(L"0x23", 0x23U, 0);
+        assertParse(L"0X23", 0x23U, 16);
+        assertParse(L"0X23", 0x23U, 0);
 
         assertParse(L"0xaf", 0xAFU, 16);
         assertParse(L"0xAF", 0xAFU, 16);
@@ -338,6 +340,9 @@ public:
         assertParse(L"+.125", 0.125f);
         assertError(L"+", L"Only values that can be represented as floating point numbers are allowed");
         assertError(L"-", L"Only values that can be represented as floating point numbers are allowed");
+        assertError(L"1.0b", L"Only values that can be represented as floating point numbers are allowed");
+
+        assertParse(L"1.0000000000000000000000000001", 1.0f);
     }
 };
 

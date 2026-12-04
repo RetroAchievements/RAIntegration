@@ -238,7 +238,7 @@ bool String::TryParseUInt32(std::wstring_view sValue, uint32_t &nValue, std::wst
 
     if (nBase == 0)
     {
-        if (sValue.size() > 2 && sValue.front() == '0' && sValue.at(1) == 'x')
+        if (sValue.size() > 2 && sValue.front() == '0' && (sValue.at(1) == 'x' || sValue.at(1) == 'X'))
         {
             sValue = sValue.substr(2);
             nBase = 16;
@@ -248,7 +248,7 @@ bool String::TryParseUInt32(std::wstring_view sValue, uint32_t &nValue, std::wst
             nBase = 10;
         }
     }
-    else if (nBase == 16 && sValue.size() > 2 && sValue.front() == '0' && sValue.at(1) == 'x')
+    else if (nBase == 16 && sValue.size() > 2 && sValue.front() == '0' && (sValue.at(1) == 'x' || sValue.at(1) == 'X'))
     {
         sValue = sValue.substr(2);
     }
@@ -310,19 +310,39 @@ bool String::TryParseFloat(std::wstring_view sValue, float& fValue, std::wstring
     if (sValue.empty())
         return true;
 
-    wchar_t sBuffer[32] = {};
-    memcpy(sBuffer, sValue.data(), std::min(sizeof(sBuffer) - sizeof(wchar_t), sValue.length() * sizeof(wchar_t)));
+    bool bValid;
+    float fParsedValue;
 
-    wchar_t* pEnd = nullptr;
-    const auto fVal = std::wcstof(sBuffer, &pEnd);
-    if (pEnd && *pEnd != '\0')
+    constexpr size_t STACK_SIZE = 16;
+    if (sValue.length() < STACK_SIZE)
+    {
+        // Most strings will be short. Just copy onto stack space.
+        std::array<wchar_t, STACK_SIZE> sBuffer;
+        memcpy(sBuffer.data(), sValue.data(), sValue.length() * sizeof(wchar_t));
+        sBuffer.at(sValue.length()) = '\0';
+
+        wchar_t* pEnd = nullptr;
+        fParsedValue = std::wcstof(sBuffer.data(), &pEnd);
+        bValid = !pEnd || *pEnd == '\0';
+    }
+    else
+    {
+        // Longer strings need to be copied to heap.
+        std::wstring sLongerBuffer(sValue);
+
+        wchar_t* pEnd = nullptr;
+        fParsedValue = std::wcstof(sLongerBuffer.data(), &pEnd);
+        bValid = !pEnd || *pEnd == '\0';
+    }
+
+    if (!bValid)
     {
         if (sError)
             *sError = L"Only values that can be represented as floating point numbers are allowed";
         return false;
     }
 
-    fValue = fVal;
+    fValue = fParsedValue;
     return true;
 }
 

@@ -772,11 +772,11 @@ public:
         achievementsPage.mockAchievementRuntime.MockGame();
         const auto* pAch1 = achievementsPage.mockAchievementRuntime.MockAchievement(ra::data::models::GameAssets::FirstLocalId);
 
-        achievementsPage.mockServer.ExpectUncalled<ra::api::FetchAchievementInfo>();
-
         achievementsPage.SetCanCollapseHeaders(false);
         achievementsPage.Refresh();
         achievementsPage.TestFetchItemDetail(1);
+
+        achievementsPage.mockRcClient.AssertNoPendingRequests();
 
         auto const* pDetail = achievementsPage.GetItemDetail(pAch1->public_.id);
         Expects(pDetail != nullptr);
@@ -794,29 +794,28 @@ public:
         pAch1->public_.unlocked = RC_CLIENT_ACHIEVEMENT_UNLOCKED_BOTH;
 
         achievementsPage.mockUserContext.Initialize("user2", "User2", "ApiToken");
-        achievementsPage.mockServer.HandleRequest<ra::api::FetchAchievementInfo>([](const ra::api::FetchAchievementInfo::Request& request, ra::api::FetchAchievementInfo::Response& response)
-        {
-            Assert::AreEqual(1234U, request.AchievementId);
-
-            response.Result = ra::api::ApiResult::Success;
-            response.EarnedBy = 6;
-            response.NumPlayers = 12;
-            response.Entries.emplace_back(ra::api::FetchAchievementInfo::Response::Entry{ "User1", 1234, 123456789 });
-            response.Entries.emplace_back(ra::api::FetchAchievementInfo::Response::Entry{ "User2", 6789, 123456789 });
-            response.Entries.emplace_back(ra::api::FetchAchievementInfo::Response::Entry{ "User3", 1, 123456789 });
-
-            return true;
-        });
 
         achievementsPage.SetCanCollapseHeaders(false);
         achievementsPage.Refresh();
         achievementsPage.TestFetchItemDetail(1);
 
+        // Before server response
         auto* pDetail = achievementsPage.GetItemDetail(pAch1->public_.id);
         Expects(pDetail != nullptr);
         Assert::AreEqual(std::wstring(), pDetail->GetWonBy());
 
-        achievementsPage.mockThreadPool.ExecuteNextTask();
+        // Make server response
+        achievementsPage.mockRcClient.MockResponse("r=achievementwondata&u=user2&t=ApiToken&a=1234&c=10",
+            "{\"Success\":true,\"AchievementID\":1234,\"Response\":{"
+                "\"NumEarned\":6,\"GameID\":5555,\"TotalPlayers\":12,"
+                "\"RecentWinner\":["
+                    "{\"User\":\"User1\",\"DateAwarded\":123456789},"
+                    "{\"User\":\"User2\",\"DateAwarded\":123456789},"
+                    "{\"User\":\"User3\",\"DateAwarded\":123456789}"
+                "]"
+            "}}");
+
+        // After server response
         pDetail = achievementsPage.GetItemDetail(pAch1->public_.id);
         Expects(pDetail != nullptr);
 
@@ -839,6 +838,39 @@ public:
         Assert::AreEqual(std::wstring(L"User3"), pItem->GetLabel());
         Assert::IsFalse(pItem->GetDetail().empty());
         Assert::IsFalse(pItem->IsDisabled());
+    }
+
+    TEST_METHOD(TestFetchItemDetailError)
+    {
+        OverlayAchievementsPageViewModelHarness achievementsPage;
+        achievementsPage.mockAchievementRuntime.MockGame();
+        auto* pAch1 = achievementsPage.mockAchievementRuntime.MockAchievement(1234);
+        pAch1->public_.state = RC_CLIENT_ACHIEVEMENT_STATE_UNLOCKED;
+        pAch1->public_.unlocked = RC_CLIENT_ACHIEVEMENT_UNLOCKED_BOTH;
+
+        achievementsPage.mockUserContext.Initialize("user2", "User2", "ApiToken");
+
+        achievementsPage.SetCanCollapseHeaders(false);
+        achievementsPage.Refresh();
+        achievementsPage.TestFetchItemDetail(1);
+
+        // Before server response
+        auto* pDetail = achievementsPage.GetItemDetail(pAch1->public_.id);
+        Expects(pDetail != nullptr);
+        Assert::AreEqual(std::wstring(), pDetail->GetWonBy());
+
+        // Make server response
+        achievementsPage.mockRcClient.MockResponse("r=achievementwondata&u=user2&t=ApiToken&a=1234&c=10",
+            "{\"Success\":false,\"Status\":404,\"Code\":\"not_found\",\"Error\":\"Achievement not found\"}", 404);
+
+        // After server response
+        pDetail = achievementsPage.GetItemDetail(pAch1->public_.id);
+        Expects(pDetail != nullptr);
+
+        // TODO: achievementwondata doesn't check for failure, it just fails on missing data.
+        // Assert::AreEqual(std::wstring(L"Achievement not found"), pDetail->GetWonBy());
+        Assert::AreEqual(std::wstring(L"AchievementID not found in response"), pDetail->GetWonBy());
+        Assert::AreEqual({ 0U }, pDetail->RecentWinners.Count());
     }
 };
 

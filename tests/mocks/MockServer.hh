@@ -63,16 +63,6 @@ public:
         return HandleRequest<ra::api::ResolveHash>(request);
     }
 
-    FetchAchievementInfo::Response FetchAchievementInfo(const FetchAchievementInfo::Request& request) override
-    {
-        return HandleRequest<ra::api::FetchAchievementInfo>(request);
-    }
-
-    FetchLeaderboardInfo::Response FetchLeaderboardInfo(const FetchLeaderboardInfo::Request& request) override
-    {
-        return HandleRequest<ra::api::FetchLeaderboardInfo>(request);
-    }
-
     UpdateRichPresence::Response UpdateRichPresence(const UpdateRichPresence::Request& request) override
     {
         return HandleRequest<ra::api::UpdateRichPresence>(request);

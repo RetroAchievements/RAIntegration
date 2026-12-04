@@ -284,49 +284,55 @@ public:
         OverlayLeaderboardsPageViewModelHarness leaderboardsPage;
         leaderboardsPage.mockAchievementRuntime.MockGame();
         leaderboardsPage.mockAchievementRuntime.MockLeaderboard(1);
-
         leaderboardsPage.mockUserContext.Initialize("user2", "User2", "ApiToken");
-        leaderboardsPage.mockServer.HandleRequest<ra::api::FetchLeaderboardInfo>([](const ra::api::FetchLeaderboardInfo::Request& request, ra::api::FetchLeaderboardInfo::Response& response)
-        {
-            Assert::AreEqual(1U, request.LeaderboardId);
-
-            response.Result = ra::api::ApiResult::Success;
-            response.Entries.emplace_back(ra::api::FetchLeaderboardInfo::Response::Entry{ 1U, "User1", 1234, 123456789 });
-            response.Entries.emplace_back(ra::api::FetchLeaderboardInfo::Response::Entry{ 2U, "User2", 6789, 123456789 });
-            response.Entries.emplace_back(ra::api::FetchLeaderboardInfo::Response::Entry{ 3U, "User3", 1, 123456789 });
-
-            return true;
-        });
 
         leaderboardsPage.Refresh();
         leaderboardsPage.TestFetchItemDetail(1);
 
+        // Before server response
         auto* pDetail = leaderboardsPage.GetRanks(1);
         Expects(pDetail != nullptr);
         Assert::AreEqual({ 0U }, pDetail->Count());
 
-        leaderboardsPage.mockThreadPool.ExecuteNextTask();
+        // Make server response
+        leaderboardsPage.mockRcClient.MockResponse("r=lbinfo&i=1&u=user2&c=11",
+            "{\"Success\":true,\"LeaderboardData\":{"
+                "\"LBID\":1,\"GameID\":2,\"LowerIsBetter\":1,\"LBTitle\":\"Title\","
+                "\"LBDesc\":\"Desc\",\"LBFormat\":\"SCORE\",\"LBMem\":\"\",\"LBAuthor\":\"User4\","
+                "\"LBCreated\":\"2013-10-20 22:12:21\",\"LBUpdated\":\"2021-06-04 08:18:19\","
+                "\"TotalEntries\":3,"
+                "\"Entries\":["
+                    "{\"User\":\"User1\",\"Score\":1234,\"Rank\":1,\"Index\":1,\"DateSubmitted\":123456789},"
+                    "{\"User\":\"User3\",\"Score\":1234,\"Rank\":1,\"Index\":2,\"DateSubmitted\":123456789},"
+                    "{\"User\":\"User2\",\"Score\":6789,\"Rank\":3,\"Index\":3,\"DateSubmitted\":123456789}"
+                "]"
+            "}}");
+
+        // After server response
         pDetail = leaderboardsPage.GetRanks(1);
         Expects(pDetail != nullptr);
 
         Assert::AreEqual({ 3U }, pDetail->Count());
         auto* pItem = pDetail->GetItemAt(0);
         Expects(pItem != nullptr);
+        Assert::AreEqual(1, pItem->GetId());
         Assert::AreEqual(std::wstring(L"User1"), pItem->GetLabel());
-        Assert::IsFalse(pItem->GetDetail().empty());
+        Assert::AreEqual(std::wstring(L"001234"), pItem->GetDetail());
         Assert::IsFalse(pItem->IsDisabled());
 
         pItem = pDetail->GetItemAt(1);
         Expects(pItem != nullptr);
-        Assert::AreEqual(std::wstring(L"User2"), pItem->GetLabel());
-        Assert::IsFalse(pItem->GetDetail().empty());
-        Assert::IsTrue(pItem->IsDisabled()); // current user should be highlighted
+        Assert::AreEqual(1, pItem->GetId());
+        Assert::AreEqual(std::wstring(L"User3"), pItem->GetLabel());
+        Assert::AreEqual(std::wstring(L"001234"), pItem->GetDetail());
+        Assert::IsFalse(pItem->IsDisabled());
 
         pItem = pDetail->GetItemAt(2);
         Expects(pItem != nullptr);
-        Assert::AreEqual(std::wstring(L"User3"), pItem->GetLabel());
-        Assert::IsFalse(pItem->GetDetail().empty());
-        Assert::IsFalse(pItem->IsDisabled());
+        Assert::AreEqual(3, pItem->GetId());
+        Assert::AreEqual(std::wstring(L"User2"), pItem->GetLabel());
+        Assert::AreEqual(std::wstring(L"006789"), pItem->GetDetail());
+        Assert::IsTrue(pItem->IsDisabled()); // current user should be highlighted
     }
 };
 

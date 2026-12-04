@@ -323,7 +323,10 @@ bool MemoryWatchViewModel::SetCurrentValue(const std::wstring& sValue, _Out_ std
         const auto nMaximumValue = ra::data::Memory::SizeMax(m_nSize);
         if (nValue > nMaximumValue)
         {
-            sError = ra::util::String::Printf(L"Value cannot exceed 0x%02X", nMaximumValue);
+            if (GetFormat() == ra::data::Memory::Format::Dec)
+                sError = ra::util::String::Printf(L"Value cannot exceed %u", nMaximumValue);
+            else
+                sError = ra::util::String::Printf(L"Value cannot exceed 0x%02X", nMaximumValue);
             return false;
         }
     }

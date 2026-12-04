@@ -21,7 +21,7 @@ bool GridNumberColumnBinding::SetText(ra::ui::ViewModelCollectionBase& vmItems, 
     }
     else if (nValue > m_nMaximum)
     {
-        ra::ui::viewmodels::MessageBoxViewModel::ShowWarningMessage(L"Invalid Input", ra::util::String::Printf(L"Value cannot exceed %lu", m_nMaximum));
+        ra::ui::viewmodels::MessageBoxViewModel::ShowWarningMessage(L"Invalid Input", ra::util::String::Printf(L"Value cannot exceed %u", m_nMaximum));
         return false;
     }
 

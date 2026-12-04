@@ -272,12 +272,10 @@ private:
     void UpdateAddressChainRowColor(StructFieldViewModel& pRow);
     void UpdateAddressChainValues();
     void UpdateValues();
-    const StructFieldViewModel* GetSelectedAddressChainRow() const;
     bool HasArrayAncestor(const ra::data::models::MemoryNoteModel& pNote) const noexcept;
     ra::data::ByteAddress GetNoteBaseAddress(const ra::data::models::StructuredMemoryNoteModel& pStructuredNote) const;
     ra::data::ByteAddress GetCurrentNoteBaseAddress() const;
     std::string GetMemRefChain(bool bMeasured) const;
-    uint32_t FindArrayElementIndex(const ra::data::models::MemoryNoteModel& pArrayNote) const noexcept;
 
     void UpdateSourceMemoryNote();
     void BuildNote(ra::util::StringBuilder& builder,

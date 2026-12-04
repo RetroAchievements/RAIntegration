@@ -26,15 +26,9 @@ public:
         // convert the filter string into a value
         if (!srNew.GetFilterString().empty())
         {
-            const wchar_t* pStart = srNew.GetFilterString().c_str();
-            wchar_t* pEnd;
-
-            const float fFilterValue = std::wcstof(pStart, &pEnd);
-            if (pEnd && *pEnd)
-            {
-                // parse failed
+            float fFilterValue;
+            if (!ra::util::String::TryParseFloat(srNew.GetFilterString(), fFilterValue))
                 return false;
-            }
 
             SetFilterValue(srNew, DeconstructFloatValue(fFilterValue));
         }

@@ -216,5 +216,135 @@ std::string String::FormatHex(const uint8_t* pBytes, size_t nBytes)
     return sResult;
 }
 
+_Use_decl_annotations_
+bool String::TryParseUInt32(std::wstring_view sValue, uint32_t &nValue, std::wstring* sError, int nBase)
+{
+    nValue = 0;
+
+    if (sValue.empty())
+        return true;
+
+    if (sValue.front() == '-')
+    {
+        if (sError)
+            *sError = L"Negative values are not allowed";
+        return false;
+    }
+    else if (sValue.front() == '+')
+    {
+        if (sValue.length() > 1)
+            sValue = sValue.substr(1);
+    }
+
+    if (nBase == 0)
+    {
+        if (sValue.size() > 2 && sValue.front() == '0' && (sValue.at(1) == 'x' || sValue.at(1) == 'X'))
+        {
+            sValue = sValue.substr(2);
+            nBase = 16;
+        }
+        else
+        {
+            nBase = 10;
+        }
+    }
+    else if (nBase == 16 && sValue.size() > 2 && sValue.front() == '0' && (sValue.at(1) == 'x' || sValue.at(1) == 'X'))
+    {
+        sValue = sValue.substr(2);
+    }
+
+    uint64_t nParsedValue = 0;
+    for (const auto c : sValue)
+    {
+        if (nParsedValue > 0xFFFFFFFF)
+            break;
+
+        if (c >= L'0' && c <= L'9')
+        {
+            nParsedValue *= nBase;
+            nParsedValue += (gsl::narrow_cast<uint64_t>(c) - L'0');
+            continue;
+        }
+
+        if (nBase == 16)
+        {
+            if (c >= L'a' && c <= L'f')
+            {
+                nParsedValue <<= 4;
+                nParsedValue |= (gsl::narrow_cast<uint64_t>(c) - L'a' + 10);
+                continue;
+            }
+            else if (c >= 'A' && c <= L'F')
+            {
+                nParsedValue <<= 4;
+                nParsedValue |= (gsl::narrow_cast<uint64_t>(c) - L'A' + 10);
+                continue;
+            }
+
+            if (sError)
+                *sError = L"Only values that can be represented as hexadecimal are allowed";
+            return false;
+        }
+
+        if (sError)
+            *sError = L"Only values that can be represented as decimal are allowed";
+        return false;
+    }
+
+    if (nParsedValue > 0xFFFFFFFF)
+    {
+        if (sError)
+            *sError = (nBase == 10) ? L"Value cannot exceed 4294967295" : L"Value cannot exceed FFFFFFFF";
+        return false;
+    }
+
+    nValue = gsl::narrow_cast<uint32_t>(nParsedValue);
+    return true;
+}
+
+_Use_decl_annotations_
+bool String::TryParseFloat(std::wstring_view sValue, float& fValue, std::wstring* sError)
+{
+    fValue = 0.0f;
+
+    if (sValue.empty())
+        return true;
+
+    bool bValid = false;
+    float fParsedValue = 0.0f;
+
+    constexpr size_t STACK_SIZE = 16;
+    if (sValue.length() < STACK_SIZE)
+    {
+        // Most strings will be short. Just copy onto stack space.
+        std::array<wchar_t, STACK_SIZE> sBuffer;
+        memcpy(sBuffer.data(), sValue.data(), sValue.length() * sizeof(wchar_t));
+        sBuffer.at(sValue.length()) = '\0';
+
+        wchar_t* pEnd = nullptr;
+        fParsedValue = std::wcstof(sBuffer.data(), &pEnd);
+        bValid = !pEnd || *pEnd == '\0';
+    }
+    else
+    {
+        // Longer strings need to be copied to heap.
+        std::wstring sLongerBuffer(sValue);
+
+        wchar_t* pEnd = nullptr;
+        fParsedValue = std::wcstof(sLongerBuffer.data(), &pEnd);
+        bValid = !pEnd || *pEnd == '\0';
+    }
+
+    if (!bValid)
+    {
+        if (sError)
+            *sError = L"Only values that can be represented as floating point numbers are allowed";
+        return false;
+    }
+
+    fValue = fParsedValue;
+    return true;
+}
+
 } // namespace util
 } // namespace ra

@@ -1,7 +1,5 @@
 #include "MemoryViewerViewModel.hh"
 
-#include "RA_Defs.h"
-
 #include "context\IConsoleContext.hh"
 
 #include "data\context\EmulatorContext.hh"
@@ -11,6 +9,8 @@
 
 #include "ui\EditorTheme.hh"
 #include "ui\viewmodels\WindowManager.hh"
+
+#include "util\Strings.hh"
 
 namespace ra {
 namespace ui {

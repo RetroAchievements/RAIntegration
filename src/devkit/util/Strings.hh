@@ -226,6 +226,44 @@ public:
     static std::string FormatHex(const uint8_t* pBuffer, size_t nSize);
 
     /// <summary>
+    /// Tries to parse a string into a uint32_t value.
+    /// </summary>
+    /// <returns><c>true</c> if successful, <c>false</c> if not - in which case <paramref name="sError" /> will contain an error message.
+    /// <remarks>
+    /// <paramref name="nBase"> can be 10 (decimal), 16 (hexadecimal), or 0 (hexadecimal if starting with 0x prefix otherwise decimal).
+    /// </remarks>
+    static bool TryParseUInt32(std::wstring_view sValue, _Out_ uint32_t& nValue, std::wstring* sError = nullptr, int nBase = 0);
+
+    /// <summary>
+    /// Tries to parse a string into a uint32_t value.
+    /// </summary>
+    /// <returns>Parsed value. NOTE: <c>0</c> is returned if parsing failed. If you want to check for parse failures, use <see cref="TryParseUInt32" />.
+    /// <remarks>
+    /// <paramref name="nBase"> can be 10 (decimal), 16 (hexadecimal), or 0 (hexadecimal if starting with 0x prefix otherwise decimal).
+    /// </remarks>
+    static uint32_t ParseUInt32(std::wstring_view sValue, int nBase = 0)
+    {
+        uint32_t nValue;
+        return TryParseUInt32(sValue, nValue, nullptr, nBase) ? nValue : 0;
+    }
+
+    /// <summary>
+    /// Tries to parse a string into a float value.
+    /// </summary>
+    /// <returns><c>true</c> if successful, <c>false</c> if not - in which case <paramref name="sError" /> will contain an error message.
+    static bool TryParseFloat(std::wstring_view sValue, _Out_ float& fValue, std::wstring* sError = nullptr);
+
+    /// <summary>
+    /// Tries to parse a string into a float value.
+    /// </summary>
+    /// <returns>Parsed value. NOTE: <c>NaN</c> is returned if parsing failed. If you want to check for parse failures, use <see cref="TryParseFloat" />.
+    static float ParseFloat(std::wstring_view sValue)
+    {
+        float fValue;
+        return TryParseFloat(sValue, fValue, nullptr) ? fValue : NAN;
+    }
+
+    /// <summary>
     /// Determines if a given character is considered whitespace.
     /// </summary>
     template<typename CharT, typename = std::enable_if_t<is_char_v<CharT>>>

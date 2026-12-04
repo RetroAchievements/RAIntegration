@@ -429,7 +429,7 @@ void UnknownMemoryNoteModel::ExtractSize(std::wstring_view sNote)
         {
             if (nLastTokenType == MemoryNoteParser::TokenType::MBF)
             {
-                const auto nBits = _wtoi(sWord.c_str());
+                const auto nBits = ra::util::String::ParseUInt32(sWord, 10);
                 if (nBits == 32)
                 {
                     m_nBytes = 4;
@@ -525,7 +525,7 @@ void UnknownMemoryNoteModel::ExtractSize(std::wstring_view sNote)
             {
                 if (!bFoundSize)
                 {
-                    const auto nBits = _wtoi(sPreviousWord.c_str());
+                    const auto nBits = ra::util::String::ParseUInt32(sPreviousWord, 10);
                     m_nBytes = (nBits + 7) / 8;
                     bBytesFromBits = true;
                     bWordIsSize = true;
@@ -536,7 +536,7 @@ void UnknownMemoryNoteModel::ExtractSize(std::wstring_view sNote)
             {
                 if (!bFoundSize || (bBytesFromBits && !bFoundPointer))
                 {
-                    m_nBytes = _wtoi(sPreviousWord.c_str());
+                    m_nBytes = ra::util::String::ParseUInt32(sPreviousWord, 10);
                     bBytesFromBits = false;
                     bWordIsSize = true;
                     bFoundSize = true;
@@ -611,8 +611,7 @@ void UnknownMemoryNoteModel::ExtractSize(std::wstring_view sNote)
             {
                 if (!bFoundSize || (bBytesFromBits && !bFoundPointer))
                 {
-                    wchar_t* pEnd;
-                    m_nBytes = gsl::narrow_cast<unsigned int>(std::wcstoll(sPreviousWord.c_str(), &pEnd, 16));
+                    m_nBytes = ra::util::String::ParseUInt32(sPreviousWord, 16);
                     m_nMemSize = Memory::Size::Array;
                     bBytesFromBits = false;
                     bWordIsSize = true;

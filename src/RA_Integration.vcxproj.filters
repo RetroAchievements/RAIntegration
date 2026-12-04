@@ -54,9 +54,6 @@
     <ClCompile Include="RA_Core.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
-    <ClCompile Include="RA_Defs.cpp">
-      <Filter>Interface</Filter>
-    </ClCompile>
     <ClCompile Include="RA_ImageFactory.cpp">
       <Filter>Services</Filter>
     </ClCompile>

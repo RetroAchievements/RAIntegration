@@ -1,6 +1,5 @@
 #include "MemoryWatchViewModel.hh"
 
-#include "RA_Defs.h"
 #include "util\Strings.hh"
 
 #include "context\IConsoleContext.hh"
@@ -310,24 +309,25 @@ bool MemoryWatchViewModel::SetCurrentValue(const std::wstring& sValue, _Out_ std
     if (ra::data::Memory::SizeIsFloat(m_nSize))
     {
         float fValue;
-        if (!ra::ParseFloat(sValue, fValue, sError))
+        if (!ra::util::String::TryParseFloat(sValue, fValue, &sError))
             return false;
 
         nValue = ra::data::Memory::FloatToU32(fValue, m_nSize);
     }
     else
     {
-        const auto nMaximumValue = ra::data::Memory::SizeMax(m_nSize);
+        const auto nBase = (GetFormat() == ra::data::Memory::Format::Dec) ? 10 : 16;
+        if (!ra::util::String::TryParseUInt32(sValue, nValue, &sError, nBase))
+            return false;
 
-        if (GetFormat() == ra::data::Memory::Format::Dec)
+        const auto nMaximumValue = ra::data::Memory::SizeMax(m_nSize);
+        if (nValue > nMaximumValue)
         {
-            if (!ra::ParseUnsignedInt(sValue, nMaximumValue, nValue, sError))
-                return false;
-        }
-        else
-        {
-            if (!ra::ParseHex(sValue, nMaximumValue, nValue, sError))
-                return false;
+            if (GetFormat() == ra::data::Memory::Format::Dec)
+                sError = ra::util::String::Printf(L"Value cannot exceed %u", nMaximumValue);
+            else
+                sError = ra::util::String::Printf(L"Value cannot exceed 0x%02X", nMaximumValue);
+            return false;
         }
     }
 

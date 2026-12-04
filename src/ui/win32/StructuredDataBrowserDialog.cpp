@@ -1,6 +1,5 @@
 #include "StructuredDataBrowserDialog.hh"
 
-#include "RA_Defs.h"
 #include "RA_Resource.h"
 
 #include "ui\win32\bindings\GridAddressColumnBinding.hh"
@@ -55,7 +54,7 @@ class GridOffsetColumnBinding : public ra::ui::win32::bindings::GridTextColumnBi
         std::wstring sError;
         unsigned int nValue = 0U;
 
-        if (!ra::ParseHex(sValue, 0xFFFFFFFF, nValue, sError))
+        if (!ra::util::String::TryParseUInt32(sValue, nValue, &sError, 16))
         {
             ra::ui::viewmodels::MessageBoxViewModel::ShowWarningMessage(L"Invalid Input", sError);
             return false;

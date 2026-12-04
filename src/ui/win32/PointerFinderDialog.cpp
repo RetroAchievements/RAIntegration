@@ -1,6 +1,5 @@
 #include "PointerFinderDialog.hh"
 
-#include "RA_Defs.h"
 #include "RA_Resource.h"
 
 #include "ui/viewmodels/WindowManager.hh"

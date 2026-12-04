@@ -1,6 +1,5 @@
 #include "TriggerConditionViewModel.hh"
 
-#include "RA_Defs.h"
 #include "util\Strings.hh"
 
 #include "context\IEmulatorMemoryContext.hh"
@@ -94,28 +93,21 @@ void TriggerConditionViewModel::SerializeAppendOperand(std::string& sBuffer, ra:
 {
     unsigned int nValue = 0;
     float fValue = 0.0;
-    std::wstring sError;
 
     switch (nType)
     {
         case ra::data::Requirement::OperandType::Value:
-            if (!ra::ParseNumeric(sValue, nValue, sError))
-                nValue = 0;
-
+            nValue = ra::util::String::ParseUInt32(sValue);
             ra::data::util::AchievementLogicSerializer::AppendOperand(sBuffer, nType, nSize, nValue);
             break;
 
         case ra::data::Requirement::OperandType::Float:
-            if (!ra::ParseFloat(sValue, fValue, sError))
-                fValue = 0.0;
-
+            fValue = ra::util::String::ParseFloat(sValue);
             ra::data::util::AchievementLogicSerializer::AppendOperand(sBuffer, nType, nSize, fValue);
             break;
 
         default:
-            if (!ra::ParseHex(sValue, 0xFFFFFFFF, nValue, sError))
-                nValue = 0;
-
+            nValue = ra::util::String::ParseUInt32(sValue, 16);
             ra::data::util::AchievementLogicSerializer::AppendOperand(sBuffer, nType, nSize, nValue);
             break;
     }
@@ -124,21 +116,17 @@ void TriggerConditionViewModel::SerializeAppendOperand(std::string& sBuffer, ra:
 void TriggerConditionViewModel::ChangeOperandType(const StringModelProperty& sValueProperty, ra::data::Requirement::OperandType nOldType, ra::data::Requirement::OperandType nNewType)
 {
     const auto& sValue = GetValue(sValueProperty);
-    std::wstring sError;
 
     rc_typed_value_t pValue{};
     if (nOldType == ra::data::Requirement::OperandType::Float)
     {
         pValue.type = RC_VALUE_TYPE_FLOAT;
-        ra::ParseFloat(sValue, pValue.value.f32, sError);
+        pValue.value.f32 = ra::util::String::ParseFloat(sValue);
     }
     else
     {
         pValue.type = RC_VALUE_TYPE_UNSIGNED;
-        if (sValue.length() > 2 && sValue.at(1) == 'x')
-            ra::ParseHex(sValue, 0xFFFFFFFF, pValue.value.u32, sError);
-        else
-            ra::ParseUnsignedInt(sValue, 0xFFFFFFFF, pValue.value.u32, sError);
+        pValue.value.u32 = ra::util::String::ParseUInt32(sValue);
     }
 
     SetValue(sValueProperty, ra::data::Requirement::FormatOperandValue(pValue, nNewType));
@@ -338,10 +326,7 @@ void TriggerConditionViewModel::SetSourceValue(unsigned int nValue)
 
 ra::data::ByteAddress TriggerConditionViewModel::GetSourceAddress() const
 {
-    unsigned int nValue = 0;
-    std::wstring sError;
-    ra::ParseHex(GetSourceValue(), 0xFFFFFFFF, nValue, sError);
-    return nValue;
+    return ra::util::String::ParseUInt32(GetSourceValue(), 16);
 }
 
 void TriggerConditionViewModel::SetTargetValue(unsigned int nValue)
@@ -356,10 +341,7 @@ void TriggerConditionViewModel::SetTargetValue(float fValue)
 
 ra::data::ByteAddress TriggerConditionViewModel::GetTargetAddress() const
 {
-    unsigned int nValue = 0;
-    std::wstring sError;
-    ra::ParseHex(GetTargetValue(), 0xFFFFFFFF, nValue, sError);
-    return nValue;
+    return ra::util::String::ParseUInt32(GetTargetValue(), 16);
 }
 
 std::wstring TriggerConditionViewModel::GetTooltip(const StringModelProperty& nProperty) const
@@ -448,14 +430,9 @@ std::wstring TriggerConditionViewModel::GetPotentialEnumValueTooltip(const std::
 {
     const ra::data::models::MemoryNoteModel* pNote = nullptr;
 
-    uint32_t nValue = 0;
-    std::wstring sError;
-
     const auto& pConfiguration = ra::services::ServiceLocator::Get<ra::services::IConfiguration>();
-    if (pConfiguration.IsFeatureEnabled(ra::services::Feature::PreferDecimal))
-        ra::ParseUnsignedInt(sValue, 0xFFFFFFFF, nValue, sError);
-    else
-        ra::ParseHex(sValue, 0xFFFFFFFF, nValue, sError);
+    const auto nBase = pConfiguration.IsFeatureEnabled(ra::services::Feature::PreferDecimal) ? 10 : 16;
+    const auto nValue = ra::util::String::ParseUInt32(sValue, nBase);
 
     if (IsIndirect())
     {

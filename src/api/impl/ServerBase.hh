@@ -22,16 +22,6 @@ public:
         return UnsupportedApi<ResolveHash::Response>(ResolveHash::Name());
     }
 
-    FetchAchievementInfo::Response FetchAchievementInfo(const FetchAchievementInfo::Request&) override
-    {
-        return UnsupportedApi<FetchAchievementInfo::Response>(FetchAchievementInfo::Name());
-    }
-
-    FetchLeaderboardInfo::Response FetchLeaderboardInfo(const FetchLeaderboardInfo::Request&) override
-    {
-        return UnsupportedApi<FetchLeaderboardInfo::Response>(FetchLeaderboardInfo::Name());
-    }
-
     UpdateRichPresence::Response UpdateRichPresence(const UpdateRichPresence::Request&) override
     {
         return UnsupportedApi<UpdateRichPresence::Response>(UpdateRichPresence::Name());

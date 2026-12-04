@@ -590,14 +590,8 @@
     <ClInclude Include="ui\viewmodels\ScoreboardViewModel.hh">
       <Filter>UI\ViewModels</Filter>
     </ClInclude>
-    <ClInclude Include="api\FetchLeaderboardInfo.hh">
-      <Filter>API</Filter>
-    </ClInclude>
     <ClInclude Include="ui\OverlayTheme.hh">
       <Filter>UI</Filter>
-    </ClInclude>
-    <ClInclude Include="api\FetchAchievementInfo.hh">
-      <Filter>API</Filter>
     </ClInclude>
     <ClInclude Include="services\GameIdentifier.hh">
       <Filter>Services</Filter>

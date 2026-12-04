@@ -15,6 +15,7 @@ namespace data {
 namespace models {
 
 class MemoryNoteModel;
+class StructuredMemoryNoteModel;
 
 } // namespace models
 } // namespace data
@@ -271,6 +272,9 @@ private:
     void UpdateAddressChainRowColor(StructFieldViewModel& pRow);
     void UpdateAddressChainValues();
     void UpdateValues();
+    bool HasArrayAncestor(const ra::data::models::MemoryNoteModel& pNote) const noexcept;
+    ra::data::ByteAddress GetNoteBaseAddress(const ra::data::models::StructuredMemoryNoteModel& pStructuredNote) const;
+    ra::data::ByteAddress GetCurrentNoteBaseAddress() const;
     std::string GetMemRefChain(bool bMeasured) const;
 
     void UpdateSourceMemoryNote();

@@ -21,7 +21,7 @@ public:
         return ra::data::Memory::FormatValue(pResult.nValue, pResult.nSize, ra::data::Memory::Format::Dec);
     }
 
-    bool ValidateFilterValue(SearchResults& srNew) const noexcept override
+    bool ValidateFilterValue(SearchResults& srNew) const override
     {
         // convert the filter string into a value
         if (!srNew.GetFilterString().empty())

@@ -310,8 +310,8 @@ bool String::TryParseFloat(std::wstring_view sValue, float& fValue, std::wstring
     if (sValue.empty())
         return true;
 
-    bool bValid;
-    float fParsedValue;
+    bool bValid = false;
+    float fParsedValue = 0.0f;
 
     constexpr size_t STACK_SIZE = 16;
     if (sValue.length() < STACK_SIZE)

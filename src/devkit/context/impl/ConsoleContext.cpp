@@ -174,6 +174,12 @@ bool ConsoleContext::GetRealAddressConversion(ra::data::Memory::Size* nReadSize,
             *nOffset = 0;
             return true;
 
+        case ConsoleID::DS:
+            *nReadSize = ra::data::Memory::Size::TwentyFourBit;
+            *nMask = 0x003FFFFF;
+            *nOffset = 0;
+            return true;
+
         case ConsoleID::GameCube:
             *nReadSize = ra::data::Memory::Size::ThirtyTwoBitBigEndian;
             *nMask = 0x01FFFFFF;

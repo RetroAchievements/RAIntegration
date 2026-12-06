@@ -266,6 +266,19 @@ public:
         AssertValidation("I:0xX10060_0xH0008=3", L"Condition 2: No memory note for offset 8");
     }
 
+    TEST_METHOD(TestMemoryNoteIndirectNintendoDS)
+    {
+        ra::context::mocks::MockUserContext mockUserContext;
+        ra::context::mocks::MockGameContext mockGameContext;
+        ra::context::mocks::MockEmulatorMemoryContext mockEmulatorMemoryContext;
+        ra::context::mocks::MockConsoleContext mockConsoleContext(DS, L"DS");
+        mockGameContext.SetNote(0x12000, L"[32-bit pointer] Player data\n+0x08=[8-bit] State");
+
+        // NDS pointers can be converted using a 24-bit read, but the memory space exceeds 24-bit
+        // because of the Data TCM block, which is outside the 24-bit region to align with DSi.
+        AssertValidation("I:0xW12000_0xH08=16", L"");
+    }
+
     TEST_METHOD(TestMemoryNoteIndexedPointers)
     {
         ra::context::mocks::MockConsoleContext mockConsoleContext;

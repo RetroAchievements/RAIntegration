@@ -324,6 +324,7 @@ public:
         mockGameContext.SetNote(0x10004, L"[8-bit] Small note");
         mockGameContext.SetNote(0x10006, L"[16-bit] Medium note");
         mockGameContext.SetNote(0x10008, L"[32-bit] Large note");
+        mockGameContext.SetNote(0x1000C, L"[32-bit float] Float note");
 
         // PSX mask is 24-bit (0x00FFFFFF) - asking for fewer bits in an AddSource should not generate a warning
         AssertValidation("A:0xH10004&63_0=0", L"");
@@ -338,6 +339,7 @@ public:
         AssertValidation("A:0x 10006&65535_0=0", L"Condition 1: Mask returns entire 16-bit value");
         AssertValidation("A:0xX10008&4294967294_0=0", L"");
         AssertValidation("A:0xX10008&4294967295_0=0", L"Condition 1: Mask returns entire 32-bit value");
+        AssertValidation("A:fF1000C&4294967295_0=0", L""); // float values can implicitly exceed 32-bit values, so a 32-bit mask on a 32-bit float is still logically valid
     }
 };
 

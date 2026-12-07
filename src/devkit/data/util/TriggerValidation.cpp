@@ -237,16 +237,19 @@ static bool ValidateMemoryNotesCondSet(const rc_condset_t* pCondSet, const ra::d
             else if (rc_operand_is_memref(pOperand1))
             {
                 const auto nMemRefSize = Memory::SizeFromRcheevosSize(pOperand1->size);
-                const auto nMemRefSizeMax = Memory::SizeMax(nMemRefSize);
-                if (pCondition->operand2.value.num > nMemRefSizeMax)
+                if (!Memory::SizeIsFloat(nMemRefSize))
                 {
-                    sError = ra::util::String::Printf(L"Condition %u: Mask is larger than %s", nIndex, Memory::SizeString(nMemRefSize));
-                    return false;
-                }
-                else if (pCondition->operand2.value.num == nMemRefSizeMax)
-                {
-                    sError = ra::util::String::Printf(L"Condition %u: Mask returns entire %s value", nIndex, Memory::SizeString(nMemRefSize));
-                    return false;
+                    const auto nMemRefSizeMax = Memory::SizeMax(nMemRefSize);
+                    if (pCondition->operand2.value.num > nMemRefSizeMax)
+                    {
+                        sError = ra::util::String::Printf(L"Condition %u: Mask is larger than %s", nIndex, Memory::SizeString(nMemRefSize));
+                        return false;
+                    }
+                    else if (pCondition->operand2.value.num == nMemRefSizeMax)
+                    {
+                        sError = ra::util::String::Printf(L"Condition %u: Mask returns entire %s value", nIndex, Memory::SizeString(nMemRefSize));
+                        return false;
+                    }
                 }
             }
         }

@@ -863,6 +863,39 @@ public:
         Assert::AreEqual(std::string("I:0xX0004_M:0xX000c"), pBookmarks.Items().GetItemAt(0)->GetIndirectAddress());
         Assert::AreEqual(std::wstring(L"[32-bit] Max HP"), pBookmarks.Items().GetItemAt(0)->GetRealNote());
     }
+
+    TEST_METHOD(TestBookmarkCurrentAddressInsideMultiByteNote)
+    {
+        MemoryInspectorViewModelHarness inspector;
+
+        inspector.mockGameContext.Assets().FindMemoryNotes()->SetNote({ 4U }, L"[16-bit] Score");
+
+        inspector.SetCurrentAddress(5U);
+        inspector.BookmarkCurrentAddress();
+
+        const auto& pBookmarks = inspector.mockWindowManager.MemoryBookmarks.Bookmarks();
+        Assert::AreEqual({ 1U }, pBookmarks.Items().Count());
+        Assert::AreEqual({ 5U }, pBookmarks.Items().GetItemAt(0)->GetAddress());
+        Assert::AreEqual(ra::data::Memory::Size::EightBit, pBookmarks.Items().GetItemAt(0)->GetSize());
+        Assert::AreEqual(std::string("M:0xH0005"), pBookmarks.Items().GetItemAt(0)->GetIndirectAddress());
+    }
+
+    TEST_METHOD(TestBookmarkCurrentAddressArrayElementNoField)
+    {
+        MemoryInspectorViewModelHarness inspector;
+
+        inspector.mockGameContext.Assets().FindMemoryNotes()->SetNote({ 4U },
+            L"[4x1 bytes] Items");
+
+        inspector.SetCurrentAddress(6U);
+        inspector.BookmarkCurrentAddress();
+
+        const auto& pBookmarks = inspector.mockWindowManager.MemoryBookmarks.Bookmarks();
+        Assert::AreEqual({ 1U }, pBookmarks.Items().Count());
+        Assert::AreEqual({ 6U }, pBookmarks.Items().GetItemAt(0)->GetAddress());
+        Assert::AreEqual(ra::data::Memory::Size::EightBit, pBookmarks.Items().GetItemAt(0)->GetSize());
+        Assert::AreEqual(std::string("M:0xH0006"), pBookmarks.Items().GetItemAt(0)->GetIndirectAddress());
+    }
 };
 
 } // namespace tests

@@ -3,6 +3,7 @@
 #include "data\context\GameContext.hh"
 #include "data\models\ArrayMemoryNoteModel.hh"
 #include "data\models\PointerMemoryNoteModel.hh"
+#include "data\models\StructuredMemoryNoteModel.hh"
 #include "data\util\AchievementLogicSerializer.hh"
 
 #include "services\IConfiguration.hh"
@@ -346,15 +347,40 @@ std::string MemoryInspectorViewModel::GetCurrentAddressMemRefChain() const
     std::vector<ra::data::models::MemoryNoteModel::Reference> vChain;
     if (pMemoryNotes && pMemoryNotes->GetChainTo(vChain, nAddress))
     {
-        std::unique_ptr<ra::data::models::MemoryNoteModel> pTemporaryNote;
+        auto& pLeafReference = vChain.back();
+        const auto* pLeafNote = pLeafReference.pMemoryNote;
+        Expects(pLeafNote != nullptr);
 
-        // if the memory note doesn't specify an explicit size, use the selected viewer mode size.
-        if (vChain.back().pMemoryNote->GetMemSize() >= ra::data::Memory::Size::Unknown)
+        const auto* pArrayLeafNote = dynamic_cast<const ra::data::models::ArrayMemoryNoteModel*>(pLeafNote);
+        const auto* pStructuredLeafNote = dynamic_cast<const ra::data::models::StructuredMemoryNoteModel*>(pLeafNote);
+        const bool bInsideMultiByteNote = (pStructuredLeafNote == nullptr && pLeafNote->GetBytes() > 1 &&
+            pLeafReference.nAddress != nAddress);
+
+        std::unique_ptr<ra::data::models::MemoryNoteModel> pTemporaryNote;
+        const auto pCreateVirtualLeafNote = [this, &pLeafReference](ra::data::ByteAddress nVirtualAddress)
         {
-            pTemporaryNote = ra::data::models::MemoryNoteModel::Parse(L"Virtual Note");
-            pTemporaryNote->SetAddress(vChain.back().pMemoryNote->GetAddress());
-            pTemporaryNote->SetMemSize(Viewer().GetSize());
-            vChain.back().pMemoryNote = pTemporaryNote.get();
+            auto pNote = ra::data::models::MemoryNoteModel::Parse(L"Virtual Note");
+            pNote->SetAddress(nVirtualAddress);
+            // Use the selected viewer mode size as no explicit size could be determined.
+            pNote->SetMemSize(Viewer().GetSize());
+            pLeafReference.pMemoryNote = pNote.get();
+            return pNote;
+        };
+
+        if (pArrayLeafNote != nullptr)
+        {
+            const auto nOffsetWithinElement = nAddress - pLeafReference.nAddress;
+            pTemporaryNote = pCreateVirtualLeafNote(pArrayLeafNote->GetAddress()
+                + (pLeafReference.nElementIndex * pArrayLeafNote->GetElementSize())
+                + nOffsetWithinElement);
+        }
+        else if (bInsideMultiByteNote)
+        {
+            pTemporaryNote = pCreateVirtualLeafNote(pLeafNote->GetAddress() + (nAddress - pLeafReference.nAddress));
+        }
+        else if (pLeafNote->GetMemSize() >= ra::data::Memory::Size::Unknown)
+        {
+            pTemporaryNote = pCreateVirtualLeafNote(pLeafNote->GetAddress());
         }
 
         return ra::data::util::AchievementLogicSerializer::BuildMemRefChain(vChain);

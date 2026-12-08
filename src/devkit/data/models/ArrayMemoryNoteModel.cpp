@@ -138,6 +138,10 @@ bool ArrayMemoryNoteModel::GetChainTo(std::vector<MemoryNoteModel::Reference>& v
         pReference.nAddress = nBaseAddress + m_nAddress;
         pReference.nElementIndex = nElementIndex;
     }
+    else
+    {
+        vChain.at(nIndex).nElementIndex = nElementIndex;
+    }
 
     return true;
 }

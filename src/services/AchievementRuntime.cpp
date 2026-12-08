@@ -6,9 +6,8 @@
 #include "util\EnumOps.hh"
 #include "util\Json.hh"
 #include "util\Log.hh"
+#include "util\MD5.hh"
 #include "util\Strings.hh"
-
-#include "RA_md5factory.h"
 
 #include "api\impl\ConnectedServer.hh"
 
@@ -323,7 +322,7 @@ std::string AchievementRuntime::GetAchievementBadge(const rc_client_achievement_
     return sBadgeName;
 }
 
-void AchievementRuntime::RaiseClientEvent(const rc_client_achievement_info_t& pAchievement, uint32_t nEventType) const
+void AchievementRuntime::RaiseClientEvent(const rc_client_achievement_info_t& pAchievement, uint32_t nEventType) const noexcept
 {
     auto* client = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
     if (client->game && client->callbacks.event_handler)
@@ -371,7 +370,7 @@ void AchievementRuntime::UpdateActiveAchievements()
     }
 }
 
-void AchievementRuntime::UpdateActiveLeaderboards()
+void AchievementRuntime::UpdateActiveLeaderboards() noexcept
 {
     auto* client = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
     if (client->game)
@@ -396,7 +395,7 @@ void AchievementRuntime::BeginLoginWithPassword(const std::string& sUsername, co
 }
 
 rc_client_async_handle_t* AchievementRuntime::BeginLoginWithPassword(const char* sUsername, const char* sPassword,
-                                                                     CallbackWrapper* pCallbackWrapper)
+                                                                     CallbackWrapper* pCallbackWrapper) noexcept
 {
     auto* pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
 
@@ -415,7 +414,7 @@ void AchievementRuntime::BeginLoginWithToken(const std::string& sUsername, const
 }
 
 rc_client_async_handle_t* AchievementRuntime::BeginLoginWithToken(const char* sUsername, const char* sApiToken,
-                                                                  CallbackWrapper* pCallbackWrapper)
+                                                                  CallbackWrapper* pCallbackWrapper) noexcept
 {
     auto* pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
 
@@ -572,13 +571,12 @@ void AchievementRuntime::PostProcessGameDataResponse(const rc_api_server_respons
 }
 
 rc_client_async_handle_t* AchievementRuntime::BeginLoadGame(const char* sHash, unsigned id,
-                                                            CallbackWrapper* pCallbackWrapper)
+                                                            CallbackWrapper* pCallbackWrapper) noexcept
 {
     auto* client = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
 
     // unload the game and free any additional memory we allocated for local changes
     UnloadGame();
-
 
     // if an ID was provided, store the hash->id mapping
     if (id != 0)
@@ -596,7 +594,7 @@ rc_client_async_handle_t* AchievementRuntime::BeginLoadGame(const char* sHash, u
 
 rc_client_async_handle_t* AchievementRuntime::BeginIdentifyAndLoadGame(uint32_t console_id, const char* file_path,
                                                                        const uint8_t* data, size_t data_size,
-                                                                       CallbackWrapper* pCallbackWrapper)
+                                                                       CallbackWrapper* pCallbackWrapper) noexcept
 {
     UnloadGame();
 
@@ -685,13 +683,13 @@ void AchievementRuntime::LoadGameCallback(int nResult, const char* sErrorMessage
 }
 
 rc_client_async_handle_t* AchievementRuntime::BeginIdentifyAndChangeMedia(const char* file_path,
-    const uint8_t* data, size_t data_size, CallbackWrapper* pCallbackWrapper)
+    const uint8_t* data, size_t data_size, CallbackWrapper* pCallbackWrapper) noexcept
 {
     auto* client = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
     return rc_client_begin_identify_and_change_media(client, file_path, data, data_size, AchievementRuntime::ChangeMediaCallback, pCallbackWrapper);
 }
 
-rc_client_async_handle_t* AchievementRuntime::BeginChangeMedia(const char* sHash, CallbackWrapper* pCallbackWrapper)
+rc_client_async_handle_t* AchievementRuntime::BeginChangeMedia(const char* sHash, CallbackWrapper* pCallbackWrapper) noexcept
 {
     auto* client = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
     return rc_client_begin_change_media(client, sHash, AchievementRuntime::ChangeMediaCallback, pCallbackWrapper);
@@ -711,7 +709,7 @@ void AchievementRuntime::ChangeMediaCallback(int nResult, const char* sErrorMess
     delete wrapper;
 }
 
-void AchievementRuntime::UnloadGame()
+void AchievementRuntime::UnloadGame() noexcept
 {
     auto& pGameContext = ra::services::ServiceLocator::GetMutable<ra::data::context::GameContext>();
     pGameContext.Assets().DetachFromRuntime();
@@ -955,7 +953,7 @@ void AchievementRuntime::DoFrame()
         RaisePauseOnTriggerEvents(mActiveLeaderboards);
 }
 
-void AchievementRuntime::Idle() const
+void AchievementRuntime::Idle() const noexcept
 {
     auto* pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
     if (!pClient)
@@ -986,7 +984,7 @@ void AchievementRuntime::Idle() const
         rc_client_idle(pClient);
 }
 
-void AchievementRuntime::InvalidateAddress(ra::data::ByteAddress nAddress)
+void AchievementRuntime::InvalidateAddress(ra::data::ByteAddress nAddress) noexcept
 {
     auto* pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
 
@@ -1701,7 +1699,7 @@ void AchievementRuntime::EventHandler(const rc_client_event_t* pEvent, rc_client
 
 /* ---- Runtime State ----- */
 
-void AchievementRuntime::ResetRuntime()
+void AchievementRuntime::ResetRuntime() noexcept
 {
     auto* pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
     rc_client_reset(pClient);
@@ -1770,7 +1768,7 @@ static void ProcessStateString(ra::util::Tokenizer& pTokenizer, unsigned int nId
     else
     {
         // recalculate the current achievement checksum
-        std::string sMD5Achievement = RAGenerateMD5(sMemString);
+        std::string sMD5Achievement = ra::util::MD5::Generate(sMemString);
         if (sGivenMD5Achievement != sMD5Achievement)
         {
             // achievement has been modified since data was captured, can't apply, just reset
@@ -1782,7 +1780,7 @@ static void ProcessStateString(ra::util::Tokenizer& pTokenizer, unsigned int nId
             const char* pStart = pTokenizer.GetPointer(nStart);
             std::string sModifiedProgressString =
                 ra::util::String::Printf("%s%.*s%s%u", sSalt, nEnd - nStart, pStart, sSalt, nId);
-            std::string sMD5Progress = RAGenerateMD5(sModifiedProgressString);
+            std::string sMD5Progress = ra::util::MD5::Generate(sModifiedProgressString);
             if (sMD5Progress != sGivenMD5Progress)
             {
                 // state checksum fail - assume user tried to modify it and ignore, just reset
@@ -1923,7 +1921,7 @@ static bool LoadProgressV2(rc_client_t* pClient, ra::services::TextReader& pFile
 
             if (tokenizer.PeekChar() == '#')
             {
-                const auto sLineMD5 = RAGenerateMD5(sLine.substr(0, tokenizer.CurrentPosition()));
+                const auto sLineMD5 = ra::util::MD5::Generate(sLine.c_str(), tokenizer.CurrentPosition());
                 tokenizer.Advance();
                 if (tokenizer.PeekChar() == sLineMD5.at(0))
                 {
@@ -1961,7 +1959,7 @@ static bool LoadProgressV2(rc_client_t* pClient, ra::services::TextReader& pFile
             const auto sChecksumMD5 = sLine.substr(tokenizer.CurrentPosition(), 32);
             tokenizer.Advance(32);
 
-            const auto sMemStringMD5 = RAFormatMD5(pRuntimeTrigger->md5);
+            const auto sMemStringMD5 = ra::util::MD5::Generate(pRuntimeTrigger->md5, sizeof(pRuntimeTrigger->md5));
             if (sMemStringMD5 != sChecksumMD5) // modified since captured
             {
                 rc_reset_trigger(pTrigger);
@@ -2003,7 +2001,7 @@ static bool LoadProgressV2(rc_client_t* pClient, ra::services::TextReader& pFile
             bool bValid = (tokenizer.PeekChar() == '#');
             if (bValid)
             {
-                const auto sLineMD5 = RAGenerateMD5(sLine.substr(0, tokenizer.CurrentPosition()));
+                const auto sLineMD5 = ra::util::MD5::Generate(std::string_view(sLine.c_str(), tokenizer.CurrentPosition()));
                 tokenizer.Advance();
                 if (tokenizer.PeekChar() != sLineMD5.at(0))
                 {

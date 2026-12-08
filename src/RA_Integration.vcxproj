@@ -88,7 +88,6 @@
     <ClCompile Include="RA_Core.cpp" />
     <ClCompile Include="RA_Defs.cpp" />
     <ClCompile Include="RA_ImageFactory.cpp" />
-    <ClCompile Include="RA_md5factory.cpp" />
     <ClCompile Include="services\AchievementRuntime.cpp" />
     <ClCompile Include="services\AchievementRuntimeExports.cpp" />
     <ClCompile Include="services\FrameEventQueue.cpp" />
@@ -197,7 +196,6 @@
     <ClInclude Include="api\impl\DisconnectedServer.hh" />
     <ClInclude Include="api\impl\ServerBase.hh" />
     <ClInclude Include="api\IServer.hh" />
-    <ClInclude Include="api\UpdateAchievement.hh" />
     <ClInclude Include="api\UpdateRichPresence.hh" />
     <ClInclude Include="api\UploadBadge.hh" />
     <ClInclude Include="data\context\EmulatorContext.hh" />
@@ -214,7 +212,6 @@
     <ClInclude Include="RA_ImageFactory.h" />
     <ClInclude Include="RA_Json.h" />
     <ClInclude Include="RA_Log.h" />
-    <ClInclude Include="RA_md5factory.h" />
     <ClInclude Include="RA_Resource.h" />
     <ClInclude Include="services\AchievementRuntime.hh" />
     <ClInclude Include="services\AchievementRuntimeExports.hh" />

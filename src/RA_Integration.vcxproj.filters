@@ -51,9 +51,6 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="RA_md5factory.cpp">
-      <Filter>Services</Filter>
-    </ClCompile>
     <ClCompile Include="RA_Core.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
@@ -383,9 +380,6 @@
     <ClInclude Include="RA_Resource.h">
       <Filter>Resources</Filter>
     </ClInclude>
-    <ClInclude Include="RA_md5factory.h">
-      <Filter>Services</Filter>
-    </ClInclude>
     <ClInclude Include="RA_Core.h">
       <Filter>Interface</Filter>
     </ClInclude>
@@ -633,9 +627,6 @@
       <Filter>UI\Win32\Bindings</Filter>
     </ClInclude>
     <ClInclude Include="api\UploadBadge.hh">
-      <Filter>API</Filter>
-    </ClInclude>
-    <ClInclude Include="api\UpdateAchievement.hh">
       <Filter>API</Filter>
     </ClInclude>
     <ClInclude Include="ui\win32\bindings\GridBinding.hh">

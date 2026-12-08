@@ -68,7 +68,8 @@ public:
     uint32_t GetBytesPerElement() const noexcept { return m_nBytesPerElement; }
 
 private:
-    void ExtractSize(std::wstring_view sNote);
+    void ExtractSizeFromLine(std::wstring_view svLine);
+    void ExtractSize(std::wstring_view svNote);
     static Memory::Size GetImpliedPointerSize() noexcept;
 
     uint32_t m_nBytesPerElement = 0;
@@ -173,7 +174,7 @@ void UnknownMemoryNoteModel::Parse(std::wstring_view svNote, std::wstring_view s
 
         if (!svLine.empty())
         {
-            ExtractSize(svLine);
+            ExtractSizeFromLine(svLine);
 
             // If a size was found, stop processing.
             if (m_nMemSize != Memory::Size::Unknown)
@@ -401,10 +402,82 @@ MemoryNoteParser::TokenType MemoryNoteParser::NextToken(std::wstring& sWord) con
     return TokenType::Other;
 }
 
-void UnknownMemoryNoteModel::ExtractSize(std::wstring_view sNote)
+static Memory::Format CheckForFormatAnnotation(std::wstring_view svLine)
+{
+    wchar_t sWord[6] = {};
+    auto pIter = svLine.cbegin();
+    const auto pEnd = svLine.cend();
+    while (pIter < pEnd)
+    {
+        size_t nWordLength = 0;
+        while (ra::util::String::IsAlNum(*pIter))
+        {
+            ++nWordLength;
+
+            if (++pIter == pEnd)
+                break;
+        }
+
+        if (nWordLength == 3)
+        {
+            --pIter;
+            sWord[2] = gsl::narrow_cast<wchar_t>(tolower(*pIter--));
+            sWord[1] = gsl::narrow_cast<wchar_t>(tolower(*pIter--));
+            sWord[0] = gsl::narrow_cast<wchar_t>(tolower(*pIter));
+            pIter += 3;
+
+            const std::wstring_view svWord(sWord, 3);
+            if (svWord.compare(L"hex") == 0)
+                return Memory::Format::Hex;
+            if (svWord.compare(L"bcd") == 0)
+                return Memory::Format::Hex;
+        }
+
+        if (pIter == pEnd)
+            break;
+
+        ++pIter;
+    }
+
+    return Memory::Format::Unknown;
+}
+
+void UnknownMemoryNoteModel::ExtractSizeFromLine(std::wstring_view svLine)
+{
+    size_t nScanIndex = 0;
+    do
+    {
+        const auto nOpeningBracketIndex = svLine.find(L'[', nScanIndex);
+        if (nOpeningBracketIndex == std::wstring::npos)
+            break;
+
+        const auto nClosingBracketIndex = svLine.find(L']', nOpeningBracketIndex + 1);
+        if (nClosingBracketIndex == std::wstring::npos)
+            break;
+
+        const auto svAnnotation = svLine.substr(nOpeningBracketIndex + 1, nClosingBracketIndex - nOpeningBracketIndex - 1);
+        ExtractSize(svAnnotation);
+
+        // If a size was found, stop processing.
+        if (m_nMemSize != Memory::Size::Unknown)
+        {
+            // If a format was not identified, check for a secondary format annotation.
+            if (m_nMemFormat == Memory::Format::Unknown)
+                m_nMemFormat = CheckForFormatAnnotation(svLine);
+
+            return;
+        }
+
+        nScanIndex = nClosingBracketIndex + 1;
+    } while (true);
+
+    ExtractSize(svLine);
+}
+
+void UnknownMemoryNoteModel::ExtractSize(std::wstring_view svNote)
 {
     // "Nbit" smallest possible note - and that's just the size annotation
-    if (sNote.length() < 4)
+    if (svNote.length() < 4)
         return;
 
     bool bBytesFromBits = false;
@@ -416,7 +489,7 @@ void UnknownMemoryNoteModel::ExtractSize(std::wstring_view sNote)
     uint32_t nElementCount = 0;
 
     std::wstring sPreviousWord, sWord;
-    const MemoryNoteParser parser(sNote);
+    const MemoryNoteParser parser(svNote);
     do
     {
         const auto nTokenType = parser.NextToken(sWord);

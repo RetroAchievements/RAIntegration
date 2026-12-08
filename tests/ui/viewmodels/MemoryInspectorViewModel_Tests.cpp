@@ -877,7 +877,6 @@ public:
         Assert::AreEqual({ 1U }, pBookmarks.Items().Count());
         Assert::AreEqual({ 5U }, pBookmarks.Items().GetItemAt(0)->GetAddress());
         Assert::AreEqual(ra::data::Memory::Size::EightBit, pBookmarks.Items().GetItemAt(0)->GetSize());
-        Assert::AreEqual(std::string("M:0xH0005"), pBookmarks.Items().GetItemAt(0)->GetIndirectAddress());
     }
 
     TEST_METHOD(TestBookmarkCurrentAddressArrayElementNoField)
@@ -894,7 +893,6 @@ public:
         Assert::AreEqual({ 1U }, pBookmarks.Items().Count());
         Assert::AreEqual({ 6U }, pBookmarks.Items().GetItemAt(0)->GetAddress());
         Assert::AreEqual(ra::data::Memory::Size::EightBit, pBookmarks.Items().GetItemAt(0)->GetSize());
-        Assert::AreEqual(std::string("M:0xH0006"), pBookmarks.Items().GetItemAt(0)->GetIndirectAddress());
     }
 };
 

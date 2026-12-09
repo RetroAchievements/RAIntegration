@@ -1,6 +1,5 @@
 #include "SearchResults.h"
 
-#include "RA_Defs.h"
 #include "util\Log.hh"
 
 #include "context\IEmulatorMemoryContext.hh"

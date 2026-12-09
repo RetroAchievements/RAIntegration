@@ -86,7 +86,6 @@
     </ClCompile>
     <ClCompile Include="Exports.cpp" />
     <ClCompile Include="RA_Core.cpp" />
-    <ClCompile Include="RA_Defs.cpp" />
     <ClCompile Include="RA_ImageFactory.cpp" />
     <ClCompile Include="services\AchievementRuntime.cpp" />
     <ClCompile Include="services\AchievementRuntimeExports.cpp" />

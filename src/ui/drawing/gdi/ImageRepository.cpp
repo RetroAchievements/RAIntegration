@@ -2,7 +2,6 @@
 
 #include "GDIBitmapSurface.hh"
 
-#include "RA_Defs.h"
 #include "util\Log.hh"
 #include "util\MD5.hh"
 
@@ -13,7 +12,9 @@
 #include "services\Http.hh"
 #include "services\IConfiguration.hh"
 #include "services\IFileSystem.hh"
+#include "services\ILocalStorage.hh"
 #include "services\ServiceLocator.hh"
+#include "services\impl\FileLocalStorage.hh"
 
 #include <rcheevos\include\rc_api_runtime.h>
 
@@ -106,25 +107,30 @@ static void RemoveRedundantFileExtension(std::wstring& sFilename, const std::str
 
 std::wstring ImageRepository::GetFilename(ImageType nType, const std::string& sName) const
 {
-    auto& pFileSystem = ra::services::ServiceLocator::Get<ra::services::IFileSystem>();
-    std::wstring sFilename = pFileSystem.BaseDirectory();
+    std::wstring sFilename;
+
+    auto* pLocalStorage = dynamic_cast<const ra::services::impl::FileLocalStorage*>(&ra::services::ServiceLocator::Get<ra::services::ILocalStorage>());
+    Expects(pLocalStorage != nullptr);
 
     switch (nType)
     {
         case ImageType::Badge:
-            sFilename += RA_DIR_BADGE + ra::util::String::Widen(sName) + L".png";
+            sFilename = pLocalStorage->GetPath(ra::services::StorageItemType::Badge, ra::util::String::Widen(sName));
             // if sName contains a supported file format extension, remove the ".png"
             RemoveRedundantFileExtension(sFilename, sName);
             break;
         case ImageType::Icon:
-            sFilename += RA_DIR_BADGE + std::wstring(L"i") + ra::util::String::Widen(sName) + L".png";
+            sFilename = pLocalStorage->GetPath(ra::services::StorageItemType::Badge, L"i" + ra::util::String::Widen(sName));
             break;
         case ImageType::UserPic:
-            sFilename += RA_DIR_USERPIC + ra::util::String::Widen(sName) + L".png";
+            sFilename = pLocalStorage->GetPath(ra::services::StorageItemType::UserPic, ra::util::String::Widen(sName));
             break;
         case ImageType::Local:
-            sFilename += ra::util::String::Widen(sName);
+        {
+            auto& pFileSystem = ra::services::ServiceLocator::Get<ra::services::IFileSystem>();
+            sFilename = pFileSystem.BaseDirectory() + ra::util::String::Widen(sName);
             break;
+        }
         default:
             Expects(!"Unsupported image type");
             break;
@@ -270,10 +276,6 @@ std::string ImageRepository::StoreImage(ImageType nType, const std::wstring& sPa
         return "";
 
     const auto& pFileSystem = ra::services::ServiceLocator::Get<ra::services::IFileSystem>();
-    const auto sDirectory = pFileSystem.BaseDirectory() + RA_DIR_BADGE + L"local\\";
-    if (!pFileSystem.DirectoryExists(sDirectory))
-        pFileSystem.CreateDirectory(sDirectory);
-
     auto sExtension = pFileSystem.GetExtension(sPath);
     ra::util::String::MakeLowercase(sExtension);
 
@@ -281,6 +283,11 @@ std::string ImageRepository::StoreImage(ImageType nType, const std::wstring& sPa
     sFileMD5 = ra::util::String::Printf("local\\%u-%s.%s", pGameContext.GameId(), sFileMD5, sExtension);
 
     std::wstring sFilename = GetFilename(nType, sFileMD5);
+
+    const auto nLocalIndex = sFilename.rfind(L"local\\");
+    auto sDirectory = sFilename.substr(0, nLocalIndex + 5);
+    if (!pFileSystem.DirectoryExists(sDirectory))
+        pFileSystem.CreateDirectory(sDirectory);
 
     if (pFileSystem.GetFileSize(sFilename) < 0)
     {

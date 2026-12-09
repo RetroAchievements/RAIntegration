@@ -9,14 +9,13 @@
 #include "services\IThreadPool.hh"
 #include "services\ServiceLocator.hh"
 
-#include "ui\IDesktop.hh"
 #include "ui\viewmodels\FileDialogViewModel.hh"
 #include "ui\viewmodels\MemoryRegionsViewModel.hh"
 #include "ui\viewmodels\MessageBoxViewModel.hh"
 #include "ui\viewmodels\ProgressViewModel.hh"
 #include "ui\viewmodels\WindowManager.hh"
 
-#include "RA_Defs.h"
+#include "util\Strings.hh"
 
 namespace ra {
 namespace ui {

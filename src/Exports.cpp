@@ -1,8 +1,6 @@
 #include "Exports.hh"
 
 #include "RA_BuildVer.h"
-#include "RA_Defs.h"
-#include "util\Log.hh"
 #include "RA_Resource.h"
 
 #include "api\IServer.hh"
@@ -42,6 +40,9 @@
 #include "ui\win32\Desktop.hh"
 #include "ui\win32\OverlayWindow.hh"
 #include "ui\win32\bindings\ControlBinding.hh"
+
+#include "util\Log.hh"
+#include "util\Strings.hh"
 
 #include <RAInterface\RA_Emulators.h>
 

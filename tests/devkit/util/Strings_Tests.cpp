@@ -209,6 +209,141 @@ public:
         Assert::AreEqual(std::string("61626300"), String::FormatHex(&sData.at(16), 4));
         Assert::AreEqual(std::string("321061"), String::FormatHex(&sData.at(14), 3));
     }
+
+    TEST_METHOD(TestParseUInt32)
+    {
+        auto assertParse = [](const std::wstring_view sValue, uint32_t nExpectedValue, int nBase)
+        {
+            uint32_t nValue;
+            std::wstring sError;
+            const bool bResult = String::TryParseUInt32(sValue, nValue, &sError, nBase);
+
+            if (!bResult)
+                Assert::Fail(sError.c_str());
+            else
+                Assert::AreEqual(nExpectedValue, nValue, std::wstring(sValue).c_str());
+
+            const auto nValue2 = String::ParseUInt32(sValue, nBase);
+            Assert::AreEqual(nExpectedValue, nValue2, std::wstring(sValue).c_str());
+        };
+
+        auto assertError = [](const std::wstring_view sValue, int nBase, const std::wstring& sExpectedError)
+        {
+            uint32_t nValue;
+            std::wstring sError;
+            const bool bResult = String::TryParseUInt32(sValue, nValue, &sError, nBase);
+
+            if (bResult)
+                Assert::Fail(String::Printf(L"ParseUInt32(\"%s\") succeeded with value %u", sValue, nValue).c_str());
+            else
+                Assert::AreEqual(sExpectedError, sError, std::wstring(sValue).c_str());
+
+            Assert::AreEqual(0U, String::ParseUInt32(sValue, nBase), std::wstring(sValue).c_str());
+        };
+
+        assertParse(L"", 0U, 10);
+        assertParse(L"", 0U, 16);
+        assertParse(L"", 0U, 0);
+
+        assertParse(L"0", 0U, 10);
+        assertParse(L"0", 0U, 16);
+        assertParse(L"0", 0U, 0);
+
+        assertParse(L"1", 1U, 10);
+        assertParse(L"1", 1U, 16);
+        assertParse(L"1", 1U, 0);
+
+        assertParse(L"9", 9U, 10);
+        assertParse(L"9", 9U, 16);
+        assertParse(L"9", 9U, 0);
+        assertParse(L"0x9", 9U, 16);
+        assertParse(L"0x9", 9U, 0);
+        assertError(L"0x9", 10, L"Only values that can be represented as decimal are allowed");
+
+        assertParse(L"23", 23U, 10);
+        assertParse(L"23", 0x23U, 16);
+        assertParse(L"23", 23U, 0);
+        assertParse(L"0x23", 0x23U, 16);
+        assertParse(L"0x23", 0x23U, 0);
+        assertParse(L"0X23", 0x23U, 16);
+        assertParse(L"0X23", 0x23U, 0);
+
+        assertParse(L"0xaf", 0xAFU, 16);
+        assertParse(L"0xAF", 0xAFU, 16);
+        assertParse(L"0xaf", 0xAFU, 0);
+        assertParse(L"0xAF", 0xAFU, 0);
+
+        assertParse(L"0xDeadBeef", 0xDEADBEEFU, 0);
+
+        assertError(L"Banana", 10, L"Only values that can be represented as decimal are allowed");
+        assertError(L"Banana", 16, L"Only values that can be represented as hexadecimal are allowed");
+        assertError(L"Banana", 0, L"Only values that can be represented as decimal are allowed");
+
+        assertParse(L"4294967295", 4294967295, 10);
+        assertParse(L"0xFFFFFFFF", 0xFFFFFFFFU, 16);
+
+        assertError(L"4294967296", 10, L"Value cannot exceed 4294967295");
+        assertError(L"0x100000000", 16, L"Value cannot exceed FFFFFFFF");
+        assertError(L"99999999999", 0, L"Value cannot exceed 4294967295");
+
+        assertError(L"-1", 0, L"Negative values are not allowed");
+        assertError(L"-1", 10, L"Negative values are not allowed");
+        assertError(L"-0x1", 16, L"Negative values are not allowed");
+        assertError(L"+", 10, L"Only values that can be represented as decimal are allowed");
+        assertParse(L"+1", 1, 10);
+        assertError(L"++1", 10, L"Only values that can be represented as decimal are allowed");
+        assertError(L"^1", 10, L"Only values that can be represented as decimal are allowed");
+        assertError(L"*1", 10, L"Only values that can be represented as decimal are allowed");
+        assertError(L"~1", 10, L"Only values that can be represented as decimal are allowed");
+        assertError(L"1.0", 10, L"Only values that can be represented as decimal are allowed");
+    }
+
+    TEST_METHOD(TestParseFloat)
+    {
+        auto assertParse = [](const std::wstring_view sValue, float fExpectedValue)
+        {
+            float fValue;
+            std::wstring sError;
+            const bool bResult = String::TryParseFloat(sValue, fValue, &sError);
+
+            if (!bResult)
+                Assert::Fail(sError.c_str());
+            else
+                Assert::AreEqual(fExpectedValue, fValue, 0.00001f, std::wstring(sValue).c_str());
+
+            const auto fValue2 = String::ParseFloat(sValue);
+            Assert::AreEqual(fExpectedValue, fValue2, 0.00001f, std::wstring(sValue).c_str());
+        };
+
+        auto assertError = [](const std::wstring_view sValue, const std::wstring& sExpectedError)
+        {
+            float fValue;
+            std::wstring sError;
+            const bool bResult = String::TryParseFloat(sValue, fValue, &sError);
+
+            if (bResult)
+                Assert::Fail(String::Printf(L"ParseFloat(\"%s\") succeeded with value %f", sValue, fValue).c_str());
+            else
+                Assert::AreEqual(sExpectedError, sError, std::wstring(sValue).c_str());
+
+            Assert::IsTrue(isnan(String::ParseFloat(sValue)), std::wstring(sValue).c_str());
+        };
+
+        assertParse(L"", 0.0f);
+        assertParse(L"1.0", 1.0f);
+        assertParse(L"-1.0", -1.0f);
+        assertParse(L"1", 1.0f);
+        assertParse(L"3.14159", 3.14159f);
+        assertParse(L"0.125", 0.125f);
+        assertParse(L".125", 0.125f);
+        assertParse(L"-.125", -0.125f);
+        assertParse(L"+.125", 0.125f);
+        assertError(L"+", L"Only values that can be represented as floating point numbers are allowed");
+        assertError(L"-", L"Only values that can be represented as floating point numbers are allowed");
+        assertError(L"1.0b", L"Only values that can be represented as floating point numbers are allowed");
+
+        assertParse(L"1.0000000000000000000000000001", 1.0f);
+    }
 };
 
 

@@ -50,8 +50,7 @@ protected:
         std::wstring sBuffer;
         GetText(sBuffer);
 
-        wchar_t* pEnd;
-        int nVal = std::wcstol(sBuffer.c_str(), &pEnd, 10);
+        int nVal = std::wcstol(sBuffer.c_str(), nullptr, 10);
         nVal += nAmount;
 
         if (nVal < m_nMinimum)

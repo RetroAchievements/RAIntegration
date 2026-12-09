@@ -1088,21 +1088,15 @@ public:
         vmUpload.QueueAsset(pRichPresence);
         Assert::AreEqual({ 1U }, vmUpload.TaskCount());
 
-        bool bApiCalled = false;
-        vmUpload.mockServer.HandleRequest<ra::api::UpdateRichPresence>(
-            [&bApiCalled](const ra::api::UpdateRichPresence::Request& pRequest, ra::api::UpdateRichPresence::Response& pResponse)
-            {
-                bApiCalled = true;
-                Assert::AreEqual(AssetUploadViewModelHarness::GameId, pRequest.GameId);
-                Assert::AreEqual(std::string("Display:\nThis is a test.\n"), pRequest.Script);
-
-                pResponse.Result = ra::api::ApiResult::Success;
-                return true;
-            });
+        vmUpload.mockRcClient.MockResponse(
+            "r=submitrichpresence&u=User&t=APITOKEN&g=22&d=Display%3a%0aThis+is+a+test.%0a",
+            "{\"Success\":true}"
+        );
 
         vmUpload.DoUpload();
 
-        Assert::IsTrue(bApiCalled);
+        vmUpload.mockRcClient.AssertNoPendingRequests();
+
         Assert::AreEqual(AssetChanges::None, pRichPresence.GetChanges());
 
         vmUpload.AssertSuccess(1);

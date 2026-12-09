@@ -861,11 +861,19 @@ void StructuredDataBrowserViewModel::BuildNoteForCurrentNode(ra::util::StringBui
         if (!pField)
             continue;
 
-        Expects(pField->m_pNote != nullptr);
-        AppendNoteOffsetAndSize(builder, sIndent, *pField->m_pNote, pField->m_nOffset - nAdjustment, pField->GetSize());
+        const auto nOffset = pField->m_nOffset - nAdjustment;
+        if (pField->m_pNote == nullptr)
+        {
+            builder.Append(ra::util::String::Printf(L"\r\n%s0x%02X: [%s]",
+                sIndent, ra::to_unsigned(nOffset), ra::data::Memory::SizeString(pField->GetSize())));
+        }
+        else
+        {
+            AppendNoteOffsetAndSize(builder, sIndent, *pField->m_pNote, nOffset, pField->GetSize());
+        }
 
         const auto& sDescription = pField->GetDescription();
-        if (pField->m_pNote->GetType() == ra::data::models::MemoryNoteType::Pointer && ra::util::String::StartsWith(sDescription, L"[pointer] "))
+        if (pField->m_pNote && pField->m_pNote->GetType() == ra::data::models::MemoryNoteType::Pointer && ra::util::String::StartsWith(sDescription, L"[pointer] "))
             builder.Append(sDescription.substr(10));
         else
             builder.Append(sDescription);
@@ -1298,10 +1306,20 @@ void StructuredDataBrowserViewModel::OnFieldSizeChanged(gsl::index nIndex)
         if (pNote != nullptr)
         {
             const auto sUnsizedFieldNote = ra::data::models::MemoryNoteModel::TrimSize(GetCurrentFieldNote(), false);
-            const auto sNewFieldNote = ra::util::String::Printf(L"[%s%s] %s",
-                ra::data::Memory::SizeString(pNote->GetSize()),
-                pNote->m_pNote->GetType() == ra::data::models::MemoryNoteType::Pointer ? L" pointer" : L"",
-                sUnsizedFieldNote);
+            std::wstring sNewFieldNote;
+            if (pNote->GetSize() == ra::data::Memory::Size::Text)
+            {
+                const auto nBytes = pNote->m_pNote ? pNote->m_pNote->GetBytes() : ra::ui::viewmodels::MemoryWatchViewModel::MaxTextBookmarkLength;
+                sNewFieldNote = ra::util::String::Printf(L"[%u-byte ASCII] %s", nBytes, sUnsizedFieldNote);
+            }
+            else if (pNote->m_pNote && pNote->m_pNote->GetType() == ra::data::models::MemoryNoteType::Pointer)
+            {
+                sNewFieldNote = ra::util::String::Printf(L"[%s pointer] %s", ra::data::Memory::SizeString(pNote->GetSize()), sUnsizedFieldNote);
+            }
+            else
+            {
+                sNewFieldNote = ra::util::String::Printf(L"[%s] %s", ra::data::Memory::SizeString(pNote->GetSize()), sUnsizedFieldNote);
+            }
 
             m_bSyncingNote = true;
             SetCurrentFieldNote(sNewFieldNote);
@@ -1322,8 +1340,20 @@ void StructuredDataBrowserViewModel::NewField()
     {
         auto pLastField = m_vmFields.Items().GetItemAt<StructFieldViewModel>(m_vmFields.Items().Count() - 1);
         Expects(pLastField != nullptr);
-        pField->m_nOffset = pLastField->m_nOffset + pLastField->GetSizeBytes();
         pField->SetSize(pLastField->GetSize());
+
+        if (pLastField->GetSize() == ra::data::Memory::Size::Text && pLastField->m_pNote)
+        {
+            const auto nLastFieldBytes = pLastField->m_pNote->GetBytes();
+            pField->m_nOffset = pLastField->m_nOffset + nLastFieldBytes;
+
+            pField->SetRealNote(ra::util::String::Printf(L"[%u-byte ASCII]", nLastFieldBytes));
+        }
+        else
+        {
+            pField->m_nOffset = pLastField->m_nOffset + pLastField->GetSizeBytes();
+            pField->SetRealNote(ra::util::String::Printf(L"[%s]", ra::data::Memory::SizeString(pField->GetSize())));
+        }
     }
     else
     {
@@ -1344,9 +1374,8 @@ void StructuredDataBrowserViewModel::NewField()
         }
 
         pField->SetSize(nReadSize);
+        pField->SetRealNote(ra::util::String::Printf(L"[%s]", ra::data::Memory::SizeString(nReadSize)));
     }
-
-    pField->SetRealNote(ra::util::String::Printf(L"[%s]", ra::data::Memory::SizeString(pField->GetSize())));
 
     const auto* pPointerNote = dynamic_cast<const ra::data::models::PointerMemoryNoteModel*>(m_pCurrentNote);
     const auto nBaseAddress = pPointerNote ? pPointerNote->GetBaseAddress() : 0U;

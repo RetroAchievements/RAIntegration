@@ -249,6 +249,12 @@
     <ClInclude Include="util\MD5.hh">
       <Filter>util</Filter>
     </ClInclude>
+    <ClInclude Include="context\impl\SessionTracker.hh">
+      <Filter>context\impl</Filter>
+    </ClInclude>
+    <ClInclude Include="context\ISessionTracker.hh">
+      <Filter>context</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="util\GSL.cpp">
@@ -370,6 +376,9 @@
     </ClCompile>
     <ClCompile Include="util\MD5.cpp">
       <Filter>util</Filter>
+    </ClCompile>
+    <ClCompile Include="context\impl\SessionTracker.cpp">
+      <Filter>context\impl</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

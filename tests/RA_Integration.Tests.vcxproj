@@ -79,7 +79,6 @@
     <ClCompile Include="..\src\api\impl\ConnectedServer.cpp" />
     <ClCompile Include="..\src\data\context\EmulatorContext.cpp" />
     <ClCompile Include="..\src\data\context\GameContext.cpp" />
-    <ClCompile Include="..\src\data\context\SessionTracker.cpp" />
     <ClCompile Include="..\src\pch.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
@@ -144,7 +143,6 @@
     <ClCompile Include="..\src\ui\WindowViewModelBase.cpp" />
     <ClCompile Include="data\context\EmulatorContext_Tests.cpp" />
     <ClCompile Include="data\context\GameContext_Tests.cpp" />
-    <ClCompile Include="data\context\SessionTracker_Tests.cpp" />
     <ClCompile Include="devkit\context\mocks\MockEmulatorMemoryContext.cpp" />
     <ClCompile Include="devkit\context\mocks\MockRcClient.cpp" />
     <ClCompile Include="Exports_Tests.cpp" />
@@ -217,7 +215,6 @@
     <ClInclude Include="mocks\MockOverlayManager.hh" />
     <ClInclude Include="mocks\MockOverlayTheme.hh" />
     <ClInclude Include="mocks\MockServer.hh" />
-    <ClInclude Include="mocks\MockSessionTracker.hh" />
     <ClInclude Include="mocks\MockSurface.hh" />
     <ClInclude Include="mocks\MockThreadPool.hh" />
     <ClInclude Include="mocks\MockWindowManager.hh" />

@@ -7,10 +7,10 @@
 #include "context\impl\DevKitContext.hh"
 #include "context\impl\EmulatorMemoryContext.hh"
 #include "context\impl\RcClient.hh"
+#include "context\impl\SessionTracker.hh"
 
 #include "data\context\EmulatorContext.hh"
 #include "data\context\GameContext.hh"
-#include "data\context\SessionTracker.hh"
 
 #include "services\AchievementRuntime.hh"
 #include "services\FrameEventQueue.hh"
@@ -166,8 +166,8 @@ void Initialization::RegisterServices(EmulatorID nEmulatorId, const char* sClien
     auto pGameContext = std::make_unique<ra::data::context::GameContext>();
     ra::services::ServiceLocator::Provide<ra::data::context::GameContext>(std::move(pGameContext));
 
-    auto pSessionTracker = std::make_unique<ra::data::context::SessionTracker>();
-    ra::services::ServiceLocator::Provide<ra::data::context::SessionTracker>(std::move(pSessionTracker));
+    auto pSessionTracker = std::make_unique<ra::context::impl::SessionTracker>();
+    ra::services::ServiceLocator::Provide<ra::context::ISessionTracker>(std::move(pSessionTracker));
 
     auto pRcClient = std::make_unique<ra::context::impl::RcClient>();
     ra::services::ServiceLocator::Provide<ra::context::IRcClient>(std::move(pRcClient));

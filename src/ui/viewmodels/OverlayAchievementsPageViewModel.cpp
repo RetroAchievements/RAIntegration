@@ -2,8 +2,6 @@
 
 #include "util\Strings.hh"
 
-#include "api\FetchAchievementInfo.hh"
-
 #include "context\IRcClient.hh"
 #include "context\UserContext.hh"
 
@@ -11,11 +9,14 @@
 #include "data\context\SessionTracker.hh"
 
 #include "services\AchievementRuntime.hh"
-#include "services\IClock.hh"
 
 #include "ui\OverlayTheme.hh"
 
 #include "ui\viewmodels\WindowManager.hh"
+
+#include "util\Log.hh"
+
+#include <rc_api_info.h>
 
 #include <rcheevos\src\client\rc_client_game.h>
 #include <rcheevos\src\client\rc_client_internal.h>
@@ -368,13 +369,13 @@ void OverlayAchievementsPageViewModel::RenderDetail(ra::ui::drawing::ISurface& p
 
 void OverlayAchievementsPageViewModel::FetchItemDetail(ItemViewModel& vmItem)
 {
-    if (m_vAchievementDetails.find(vmItem.GetId()) != m_vAchievementDetails.end()) // already populated
+    const auto nAchievementID = vmItem.GetId();
+    if (m_vAchievementDetails.find(nAchievementID) != m_vAchievementDetails.end()) // already populated
         return;
 
-    auto* pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
-    const auto nAchievementID = vmItem.GetId();
+    const auto& pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>();
     GSL_SUPPRESS_TYPE1 const auto* pAchievement =
-        reinterpret_cast<const rc_client_achievement_info_t*>(rc_client_get_achievement_info(pClient, nAchievementID));
+        reinterpret_cast<const rc_client_achievement_info_t*>(rc_client_get_achievement_info(pClient.GetClient(), nAchievementID));
     if (pAchievement == nullptr)
         return;
 
@@ -388,39 +389,81 @@ void OverlayAchievementsPageViewModel::FetchItemDetail(ItemViewModel& vmItem)
         return;
     }
 
-    ra::api::FetchAchievementInfo::Request request;
-    request.AchievementId = nAchievementID;
-    request.FirstEntry = 1;
-    request.NumEntries = 10;
-    request.CallAsync([this, nId = nAchievementID](const ra::api::FetchAchievementInfo::Response& response)
+    rc_api_fetch_achievement_info_request_t api_params;
+    memset(&api_params, 0, sizeof(api_params));
+
+    const auto& pUserContext = ra::services::ServiceLocator::Get<ra::context::UserContext>();
+    api_params.username = pUserContext.GetUsername().c_str();
+    api_params.api_token = pUserContext.GetApiToken().c_str();
+
+    api_params.achievement_id = nAchievementID;
+    api_params.first_entry = 1;
+    api_params.count = 10;
+
+    rc_api_request_t api_request;
+    const auto nResult = rc_api_init_fetch_achievement_info_request_hosted(&api_request, &api_params, pClient.GetHost());
+
+    if (nResult != RC_OK)
     {
-        const auto pIter = m_vAchievementDetails.find(nId);
-        if (pIter == m_vAchievementDetails.end())
-            return;
+        RA_LOG_ERR("Error constructing achievement info request: %s", rc_error_str(nResult));
 
-        auto& vmAchievement = pIter->second;
-        if (!response.Succeeded())
+        const auto pIter = m_vAchievementDetails.find(nAchievementID);
+        if (pIter != m_vAchievementDetails.end())
+            pIter->second.SetWonBy(ra::util::String::Widen(rc_error_str(nResult)));
+    }
+    else
+    {
+        // send the API request
+        pClient.DispatchRequest(api_request, [this, nAchievementID](const rc_api_server_response_t& api_response, void*)
         {
-            vmAchievement.SetWonBy(ra::util::String::Widen(response.ErrorMessage));
-            return;
-        }
+            // process the response
+            rc_api_fetch_achievement_info_response_t response;
+            const auto nResult = rc_api_process_fetch_achievement_info_server_response(&response, &api_response);
 
-        vmAchievement.SetWonBy(ra::util::String::Printf(L"Won by %u of %u (%1.0f%%)", response.EarnedBy, response.NumPlayers,
-            (static_cast<double>(response.EarnedBy) * 100) / response.NumPlayers));
+            const auto pIter = m_vAchievementDetails.find(nAchievementID);
+            if (pIter == m_vAchievementDetails.end())
+                return;
 
-        const auto& sUsername = ra::services::ServiceLocator::Get<ra::context::UserContext>().GetDisplayName();
-        for (const auto& pWinner : response.Entries)
-        {
-            auto& vmWinner = vmAchievement.RecentWinners.Add();
-            vmWinner.SetLabel(ra::util::String::Widen(pWinner.User));
-            vmWinner.SetDetail(ra::util::String::Printf(L"%s (%s)", ra::util::String::FormatDateTime(pWinner.DateAwarded), ra::util::String::FormatDateRecent(pWinner.DateAwarded)));
+            auto& vmAchievement = pIter->second;
+            if (nResult != RC_OK)
+            {
+                const char* sErrorMessage = response.response.error_message;
+                if (!sErrorMessage)
+                    sErrorMessage = rc_error_str(nResult);
 
-            if (pWinner.User == sUsername)
-                vmWinner.SetDisabled(true);
-        }
+                RA_LOG_ERR("Error processing achievement info response: %s", sErrorMessage);
 
-        ForceRedraw();
-    });
+                vmAchievement.SetWonBy(ra::util::String::Widen(sErrorMessage));
+            }
+            else
+            {
+                vmAchievement.SetWonBy(ra::util::String::Printf(L"Won by %u of %u (%1.0f%%)",
+                    response.num_awarded, response.num_players,
+                    (static_cast<double>(response.num_awarded) * 100) / response.num_players));
+
+                const auto& sUsername = ra::services::ServiceLocator::Get<ra::context::UserContext>().GetDisplayName();
+                for (size_t i = 0; i < response.num_recently_awarded; ++i)
+                {
+                    const auto* pAwarded = &response.recently_awarded[i];
+
+                    auto& vmWinner = vmAchievement.RecentWinners.Add();
+                    vmWinner.SetDetail(ra::util::String::Printf(L"%s (%s)",
+                        ra::util::String::FormatDateTime(pAwarded->awarded),
+                        ra::util::String::FormatDateRecent(pAwarded->awarded)));
+
+                    vmWinner.SetLabel(ra::util::String::Widen(pAwarded->username));
+                    if (pAwarded->username == sUsername)
+                        vmWinner.SetDisabled(true);
+                }
+            }
+
+            rc_api_destroy_fetch_achievement_info_response(&response);
+
+            ForceRedraw();
+        }, nullptr);
+    }
+
+    rc_api_destroy_request(&api_request);
 }
 
 } // namespace viewmodels

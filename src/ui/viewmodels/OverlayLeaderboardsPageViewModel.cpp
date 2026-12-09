@@ -2,8 +2,6 @@
 
 #include "util\Strings.hh"
 
-#include "api\FetchLeaderboardInfo.hh"
-
 #include "context\IRcClient.hh"
 #include "context\UserContext.hh"
 
@@ -12,6 +10,10 @@
 #include "ui\OverlayTheme.hh"
 
 #include "ui\viewmodels\WindowManager.hh"
+
+#include "util\Log.hh"
+
+#include <rc_api_info.h>
 
 #include <rcheevos\src\runtime\rc_format.h>
 #include <rcheevos\src\client\rc_client_game.h>
@@ -217,46 +219,91 @@ void OverlayLeaderboardsPageViewModel::RenderDetail(ra::ui::drawing::ISurface& p
 
 void OverlayLeaderboardsPageViewModel::FetchItemDetail(ItemViewModel& vmItem)
 {
-    if (m_vLeaderboardRanks.find(vmItem.GetId()) != m_vLeaderboardRanks.end()) // already populated
+    const auto nLeaderboardId = vmItem.GetId();
+    if (m_vLeaderboardRanks.find(nLeaderboardId) != m_vLeaderboardRanks.end()) // already populated
         return;
 
-    const auto* pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
-    const auto nLeaderboardId = vmItem.GetId();
+    const auto& pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>();
     GSL_SUPPRESS_TYPE1 const auto* pLeaderboard =
-        reinterpret_cast<const rc_client_leaderboard_info_t*>(rc_client_get_leaderboard_info(pClient, nLeaderboardId));
+        reinterpret_cast<const rc_client_leaderboard_info_t*>(rc_client_get_leaderboard_info(pClient.GetClient(), nLeaderboardId));
     if (pLeaderboard == nullptr)
         return;
 
     m_vLeaderboardRanks.emplace(nLeaderboardId, ViewModelCollection<ItemViewModel>());
 
-    ra::api::FetchLeaderboardInfo::Request request;
-    request.LeaderboardId = nLeaderboardId;
-    request.AroundUser = ra::services::ServiceLocator::Get<ra::context::UserContext>().GetUsername();
-    request.NumEntries = 11;
-    request.CallAsync([this, nId = nLeaderboardId, nFormat = pLeaderboard->format](const ra::api::FetchLeaderboardInfo::Response& response)
+    rc_api_fetch_leaderboard_info_request_t api_params;
+    memset(&api_params, 0, sizeof(api_params));
+    api_params.leaderboard_id = nLeaderboardId;
+    api_params.count = 11;
+
+    const auto& pUserContext = ra::services::ServiceLocator::Get<ra::context::UserContext>();
+    api_params.username = pUserContext.GetUsername().c_str();
+
+    rc_api_request_t api_request;
+    const auto nResult = rc_api_init_fetch_leaderboard_info_request_hosted(&api_request, &api_params, pClient.GetHost());
+
+    if (nResult != RC_OK)
     {
-        const auto pIter = m_vLeaderboardRanks.find(nId);
-        if (pIter == m_vLeaderboardRanks.end())
-            return;
+        RA_LOG_ERR("Error constructing leaderboard info request: %s", rc_error_str(nResult));
 
-        char sBuffer[64] = "";
-        const auto& sUsername = ra::services::ServiceLocator::Get<ra::context::UserContext>().GetDisplayName();
-        auto& vmLeaderboard = pIter->second;
-        for (const auto& pEntry : response.Entries)
+        // TODO: handle error
+        //
+        // const auto pIter = m_vLeaderboardRanks.find(nLeaderboardId);
+        // if (pIter != m_vLeaderboardRanks.end())
+        //     pIter->second.SetWonBy(ra::util::String::Widen(rc_error_str(nResult)));
+    }
+    else
+    {
+        // send the API request
+        pClient.DispatchRequest(api_request, [this, nLeaderboardId](const rc_api_server_response_t& api_response, void*)
         {
-            auto& vmEntry = vmLeaderboard.Add();
-            vmEntry.SetId(pEntry.Rank);
-            vmEntry.SetLabel(ra::util::String::Widen(pEntry.User));
+            // process the response
+            rc_api_fetch_leaderboard_info_response_t response;
+            const auto nResult = rc_api_process_fetch_leaderboard_info_server_response(&response, &api_response);
 
-            rc_format_value(sBuffer, sizeof(sBuffer), pEntry.Score, nFormat);
-            vmEntry.SetDetail(ra::util::String::Widen(sBuffer));
+            const auto pIter = m_vLeaderboardRanks.find(nLeaderboardId);
+            if (pIter == m_vLeaderboardRanks.end())
+                return;
 
-            if (pEntry.User == sUsername)
-                vmEntry.SetDisabled(true);
-        }
+            auto& vmLeaderboard = pIter->second;
+            if (nResult != RC_OK)
+            {
+                const char* sErrorMessage = response.response.error_message;
+                if (!sErrorMessage)
+                    sErrorMessage = rc_error_str(nResult);
 
-        ForceRedraw();
-    });
+                RA_LOG_ERR("Error processing leaderboard info response: %s", sErrorMessage);
+
+                // TODO: report error
+                // vmLeaderboard.SetWonBy(ra::util::String::Widen(sErrorMessage));
+            }
+            else
+            {
+                char sBuffer[64] = "";
+                const auto& sUsername = ra::services::ServiceLocator::Get<ra::context::UserContext>().GetDisplayName();
+                for (size_t i = 0; i < response.num_entries; ++i)
+                {
+                    const auto* pEntry = &response.entries[i];
+
+                    auto& vmEntry = vmLeaderboard.Add();
+                    vmEntry.SetId(pEntry->rank);
+                    vmEntry.SetLabel(ra::util::String::Widen(pEntry->username));
+
+                    rc_format_value(sBuffer, sizeof(sBuffer), pEntry->score, response.format);
+                    vmEntry.SetDetail(ra::util::String::Widen(sBuffer));
+
+                    if (pEntry->username == sUsername)
+                        vmEntry.SetDisabled(true);
+                }
+            }
+
+            rc_api_destroy_fetch_leaderboard_info_response(&response);
+
+            ForceRedraw();
+        }, nullptr);
+    }
+
+    rc_api_destroy_request(&api_request);
 }
 
 } // namespace viewmodels

@@ -357,10 +357,15 @@ std::string AchievementLogicSerializer::BuildMemRefChain(const std::vector<ra::d
             // an array note may be the leaf of the chain, in which case we should not try to consume it
             if (i + 1 < vChain.size())
             {
-                pNote = vChain.at(++i).pMemoryNote;
+                const auto& pChildReference = vChain.at(++i);
+                pNote = pChildReference.pMemoryNote;
                 Expects(pNote != nullptr);
 
                 nAddress += pNote->GetAddress();
+
+                const auto* pChildArrayNote = dynamic_cast<const ra::data::models::ArrayMemoryNoteModel*>(pNote);
+                if (pChildArrayNote)
+                    nAddress += pChildReference.nElementIndex * pChildArrayNote->GetElementSize();
             }
         }
 

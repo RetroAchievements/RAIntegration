@@ -595,20 +595,19 @@ void StructuredDataBrowserViewModel::LoadNote(const ra::data::models::MemoryNote
         const auto* pStructuredNote = dynamic_cast<const ra::data::models::StructuredMemoryNoteModel*>(pNote);
         if (pStructuredNote != nullptr)
         {
-            auto nBaseAddress = pStructuredNote->GetBaseAddress();
-            if (pStructuredNote->GetType() == ra::data::models::MemoryNoteType::Array)
-            {
-                const auto* pParentAddress = m_vAddressChain.GetItemAt(m_vAddressChain.Count() - 1);
-                if (pParentAddress != nullptr)
-                    nBaseAddress = pParentAddress->GetAddress();
-            }
+            const auto nBaseAddress = GetNoteBaseAddress(*pStructuredNote);
 
             const auto pArrayNote = dynamic_cast<const ra::data::models::ArrayMemoryNoteModel*>(pStructuredNote);
 
-            pStructuredNote->EnumerateOffsetNotes([this, &nCount, &nInsertIndex, nBaseAddress, pArrayNote, nElementIndex]
+            // the stored base address in pointer notes may refer to a different array element
+            const auto* pPointerNote = dynamic_cast<const ra::data::models::PointerMemoryNoteModel*>(pStructuredNote);
+            const auto nEnumerationBase = pPointerNote ? pStructuredNote->GetBaseAddress() : nBaseAddress;
+
+            pStructuredNote->EnumerateOffsetNotes(
+                [this, &nCount, &nInsertIndex, nBaseAddress, nEnumerationBase, pArrayNote, nElementIndex]
                 (const ra::data::models::MemoryNoteModel::Reference& pOffsetNote)
                 {
-                    const auto nOffset = pOffsetNote.nAddress - nBaseAddress;
+                    const auto nOffset = pOffsetNote.nAddress - nEnumerationBase;
 
                     if (pArrayNote != nullptr && nOffset >= pArrayNote->GetElementSize())
                         return false;
@@ -636,7 +635,7 @@ void StructuredDataBrowserViewModel::LoadNote(const ra::data::models::MemoryNote
 
                     m_bSyncingNote = true;
                     pItem->SetOffset(sOffset);
-                    pItem->SetAddressWithoutUpdatingValue(pOffsetNote.nAddress);
+                    pItem->SetAddressWithoutUpdatingValue(pOffsetNote.nAddress + (nBaseAddress - nEnumerationBase));
                     SyncField(*pItem, *pOffsetNote.pMemoryNote);
                     m_bSyncingNote = false;
 
@@ -1083,20 +1082,56 @@ void StructuredDataBrowserViewModel::UpdateAddressChainRowColor(StructuredDataBr
     }
 }
 
-void StructuredDataBrowserViewModel::UpdateValues()
+bool StructuredDataBrowserViewModel::HasArrayAncestor(
+    const ra::data::models::MemoryNoteModel& pNote) const noexcept
 {
-    const auto* pStructuredNote = dynamic_cast<const ra::data::models::StructuredMemoryNoteModel*>(m_pCurrentNote);
-    auto nBaseAddress = 0U;
-    if (pStructuredNote != nullptr)
+    for (const auto& pRow : m_vAddressChain)
     {
-        nBaseAddress = pStructuredNote->GetBaseAddress();
-        if (pStructuredNote->GetType() == ra::data::models::MemoryNoteType::Array)
+        if (pRow.m_pNote != nullptr && pRow.m_pNote != &pNote &&
+            pRow.m_pNote->GetType() == ra::data::models::MemoryNoteType::Array)
         {
-            const auto* pParentAddress = m_vAddressChain.GetItemAt(m_vAddressChain.Count() - 1);
-            if (pParentAddress != nullptr)
-                nBaseAddress = pParentAddress->GetAddress();
+            return true;
         }
     }
+
+    return false;
+}
+
+ra::data::ByteAddress StructuredDataBrowserViewModel::GetNoteBaseAddress(
+    const ra::data::models::StructuredMemoryNoteModel& pStructuredNote) const
+{
+    const auto* pLastAddressChainItem =
+        m_vAddressChain.Count() > 0 ? m_vAddressChain.GetItemAt(m_vAddressChain.Count() - 1) : nullptr;
+    if (pLastAddressChainItem == nullptr)
+        return pStructuredNote.GetBaseAddress();
+
+    if (pStructuredNote.GetType() == ra::data::models::MemoryNoteType::Array)
+        return pLastAddressChainItem->GetAddress();
+
+    if (pStructuredNote.GetType() == ra::data::models::MemoryNoteType::Pointer)
+    {
+        // the stored base address for pointer notes inside arrays may refer to another element
+        const auto* pPointerNote =
+            dynamic_cast<const ra::data::models::PointerMemoryNoteModel*>(&pStructuredNote);
+        if (pPointerNote != nullptr && pLastAddressChainItem->m_pNote == &pStructuredNote &&
+            HasArrayAncestor(pStructuredNote))
+        {
+            return pPointerNote->RawPointerToByteAddress(pLastAddressChainItem->GetCurrentValueRaw());
+        }
+    }
+
+    return pStructuredNote.GetBaseAddress();
+}
+
+ra::data::ByteAddress StructuredDataBrowserViewModel::GetCurrentNoteBaseAddress() const
+{
+    const auto* pStructuredNote = dynamic_cast<const ra::data::models::StructuredMemoryNoteModel*>(m_pCurrentNote);
+    return pStructuredNote ? GetNoteBaseAddress(*pStructuredNote) : 0;
+}
+
+void StructuredDataBrowserViewModel::UpdateValues()
+{
+    const auto nBaseAddress = GetCurrentNoteBaseAddress();
 
     m_vmFields.Items().BeginUpdate();
 
@@ -1140,24 +1175,41 @@ std::string StructuredDataBrowserViewModel::GetMemRefChain(bool bMeasured) const
     if (nSelectedFieldIndex == -1)
         return sBuffer;
 
-    const auto& pGameContext = ra::services::ServiceLocator::Get<ra::data::context::GameContext>();
-    const auto* pMemoryNotes = pGameContext.Assets().FindMemoryNotes();
-    if (pMemoryNotes == nullptr)
-        return sBuffer;
-
     const auto* vmField = m_vmFields.Items().GetItemAt<StructFieldViewModel>(nSelectedFieldIndex);
     Expects(vmField != nullptr);
 
-    auto* pRootNote = pMemoryNotes->FindNote(GetSelectedRootAddress());
-    Expects(pRootNote != nullptr);
+    if (m_vAddressChain.Count() == 0)
+        return sBuffer;
 
     std::vector<ra::data::models::MemoryNoteModel::Reference> vChain;
-    const auto* pStructuredNote = dynamic_cast<const ra::data::models::StructuredMemoryNoteModel*>(pRootNote);
-    Expects(pStructuredNote != nullptr);
-    pStructuredNote->GetChainTo(vChain, *m_pCurrentNote);
+    vChain.reserve(gsl::narrow_cast<size_t>(m_vAddressChain.Count()) + 1);
+    for (const auto& pAddressChainItem : m_vAddressChain)
+    {
+        // If notes are missing, we can't reliably build a chain. Try to find a path from the root note to
+        // the current note instead, disregarding any selected index.
+        if (pAddressChainItem.m_pNote == nullptr)
+        {
+            vChain.clear();
+
+            const auto& pGameContext = ra::services::ServiceLocator::Get<ra::data::context::GameContext>();
+            const auto* pMemoryNotes = pGameContext.Assets().FindMemoryNotes();
+            const auto* pRootNote = pMemoryNotes ? pMemoryNotes->FindNote(GetSelectedRootAddress()) : nullptr;
+
+            const auto* pStructuredRootNote = dynamic_cast<const ra::data::models::StructuredMemoryNoteModel*>(pRootNote);
+            Expects(pStructuredRootNote != nullptr);
+            pStructuredRootNote->GetChainTo(vChain, *m_pCurrentNote);
+            break;
+        }
+
+        const auto nElementIndex = pAddressChainItem.m_nIndex != 0xFFFFFFFF ? pAddressChainItem.m_nIndex : 0;
+        vChain.emplace_back(pAddressChainItem.m_pNote, pAddressChainItem.GetAddress(), nElementIndex);
+    }
+
+    if (vChain.empty())
+        return sBuffer;
 
     std::unique_ptr<ra::data::models::MemoryNoteModel> pVirtualLeaf;
-    pStructuredNote = dynamic_cast<const ra::data::models::StructuredMemoryNoteModel*>(m_pCurrentNote);
+    const auto* pStructuredNote = dynamic_cast<const ra::data::models::StructuredMemoryNoteModel*>(m_pCurrentNote);
     Expects(pStructuredNote != nullptr);
     auto* pLeafNote = pStructuredNote->GetNoteAtOffset(vmField->m_nOffset);
     if (pLeafNote == nullptr)

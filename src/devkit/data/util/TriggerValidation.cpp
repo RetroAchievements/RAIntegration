@@ -220,15 +220,36 @@ static bool ValidateMemoryNotesCondSet(const rc_condset_t* pCondSet, const ra::d
         }
         else if (pCondition->oper == RC_OPERATOR_AND && pCondition->operand2.type == RC_OPERAND_CONST)
         {
-            const auto& pConsoleContext = ra::services::ServiceLocator::Get<ra::context::IConsoleContext>();
-            ra::data::Memory::Size nReadSize;
-            uint32_t nMask, nOffset;
-            if (pConsoleContext.GetRealAddressConversion(&nReadSize, &nMask, &nOffset))
+            if (pCondition->type == RC_CONDITION_ADD_ADDRESS)
             {
-                if (nMask != 0xFFFFFFFF && nMask > pCondition->operand2.value.num)
+                const auto& pConsoleContext = ra::services::ServiceLocator::Get<ra::context::IConsoleContext>();
+                ra::data::Memory::Size nReadSize;
+                uint32_t nMask, nOffset;
+                if (pConsoleContext.GetRealAddressConversion(&nReadSize, &nMask, &nOffset))
                 {
-                    sError = ra::util::String::Printf(L"Condition %u: Pointer mask is too small for system", nIndex);
-                    return false;
+                    if (nMask != 0xFFFFFFFF && nMask > pCondition->operand2.value.num)
+                    {
+                        sError = ra::util::String::Printf(L"Condition %u: Pointer mask is too small for system", nIndex);
+                        return false;
+                    }
+                }
+            }
+            else if (rc_operand_is_memref(pOperand1))
+            {
+                const auto nMemRefSize = Memory::SizeFromRcheevosSize(pOperand1->size);
+                if (!Memory::SizeIsFloat(nMemRefSize))
+                {
+                    const auto nMemRefSizeMax = Memory::SizeMax(nMemRefSize);
+                    if (pCondition->operand2.value.num > nMemRefSizeMax)
+                    {
+                        sError = ra::util::String::Printf(L"Condition %u: Mask is larger than %s", nIndex, Memory::SizeString(nMemRefSize));
+                        return false;
+                    }
+                    else if (pCondition->operand2.value.num == nMemRefSizeMax)
+                    {
+                        sError = ra::util::String::Printf(L"Condition %u: Mask returns entire %s value", nIndex, Memory::SizeString(nMemRefSize));
+                        return false;
+                    }
                 }
             }
         }

@@ -314,6 +314,33 @@ public:
         AssertValidation("SQ:0xX00aa4968=4_K:11160468_I:{recall}_N:0xX00000000!=0_M:0=1.3."
                          "SK:11160468_I:{recall}_N:0xX00000000!=0_R:0=1", L"");
     }
+
+    TEST_METHOD(TestAddSourceMask)
+    {
+        ra::context::mocks::MockUserContext mockUserContext;
+        ra::context::mocks::MockGameContext mockGameContext;
+        ra::context::mocks::MockEmulatorMemoryContext mockEmulatorMemoryContext;
+        ra::context::mocks::MockConsoleContext mockConsoleContext(PlayStation, L"PSX");
+        mockGameContext.SetNote(0x10004, L"[8-bit] Small note");
+        mockGameContext.SetNote(0x10006, L"[16-bit] Medium note");
+        mockGameContext.SetNote(0x10008, L"[32-bit] Large note");
+        mockGameContext.SetNote(0x1000C, L"[32-bit float] Float note");
+
+        // PSX mask is 24-bit (0x00FFFFFF) - asking for fewer bits in an AddSource should not generate a warning
+        AssertValidation("A:0xH10004&63_0=0", L"");
+        AssertValidation("A:0xH10004&511_0=0", L"Condition 1: Mask is larger than 8-bit");
+        AssertValidation("A:0xH10004&255_0=0", L"Condition 1: Mask returns entire 8-bit value");
+        AssertValidation("A:0xL10004&63_0=0", L"Condition 1: Mask is larger than Lower4");
+        AssertValidation("A:0xL10004&15_0=0", L"Condition 1: Mask returns entire Lower4 value");
+        AssertValidation("A:0xN10004&3_0=0", L"Condition 1: Mask is larger than Bit1");
+        AssertValidation("A:0xN10004&1_0=0", L"Condition 1: Mask returns entire Bit1 value");
+        AssertValidation("A:0x 10006&511_0=0", L"");
+        AssertValidation("A:0x 10006&65536_0=0", L"Condition 1: Mask is larger than 16-bit");
+        AssertValidation("A:0x 10006&65535_0=0", L"Condition 1: Mask returns entire 16-bit value");
+        AssertValidation("A:0xX10008&4294967294_0=0", L"");
+        AssertValidation("A:0xX10008&4294967295_0=0", L"Condition 1: Mask returns entire 32-bit value");
+        AssertValidation("A:fF1000C&4294967295_0=0", L""); // float values can implicitly exceed 32-bit values, so a 32-bit mask on a 32-bit float is still logically valid
+    }
 };
 
 } // namespace tests

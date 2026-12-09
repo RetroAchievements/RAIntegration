@@ -1185,8 +1185,21 @@ std::string StructuredDataBrowserViewModel::GetMemRefChain(bool bMeasured) const
     vChain.reserve(gsl::narrow_cast<size_t>(m_vAddressChain.Count()) + 1);
     for (const auto& pAddressChainItem : m_vAddressChain)
     {
+        // If notes are missing, we can't reliably build a chain. Try to find a path from the root note to
+        // the current note instead, disregarding any selected index.
         if (pAddressChainItem.m_pNote == nullptr)
-            continue;
+        {
+            vChain.clear();
+
+            const auto& pGameContext = ra::services::ServiceLocator::Get<ra::data::context::GameContext>();
+            const auto* pMemoryNotes = pGameContext.Assets().FindMemoryNotes();
+            const auto* pRootNote = pMemoryNotes ? pMemoryNotes->FindNote(GetSelectedRootAddress()) : nullptr;
+
+            const auto* pStructuredRootNote = dynamic_cast<const ra::data::models::StructuredMemoryNoteModel*>(pRootNote);
+            Expects(pStructuredRootNote != nullptr);
+            pStructuredRootNote->GetChainTo(vChain, *m_pCurrentNote);
+            break;
+        }
 
         const auto nElementIndex = pAddressChainItem.m_nIndex != 0xFFFFFFFF ? pAddressChainItem.m_nIndex : 0;
         vChain.emplace_back(pAddressChainItem.m_pNote, pAddressChainItem.GetAddress(), nElementIndex);

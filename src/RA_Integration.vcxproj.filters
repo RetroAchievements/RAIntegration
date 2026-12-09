@@ -878,9 +878,6 @@
     <ClInclude Include="ui\viewmodels\MemoryWatchListViewModel.hh">
       <Filter>UI\ViewModels</Filter>
     </ClInclude>
-    <ClInclude Include="api\UpdateRichPresence.hh">
-      <Filter>API</Filter>
-    </ClInclude>
     <ClInclude Include="ui\viewmodels\MemoryRegionsViewModel.hh">
       <Filter>UI\ViewModels</Filter>
     </ClInclude>

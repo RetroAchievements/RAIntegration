@@ -317,6 +317,12 @@ std::string AchievementLogicSerializer::BuildMemRefChain(const ra::data::models:
 
 std::string AchievementLogicSerializer::BuildMemRefChain(const std::vector<ra::data::models::MemoryNoteModel::Reference>& vChain)
 {
+    return BuildMemRefChain(vChain, 0, ra::data::Memory::Size::Unknown);
+}
+
+std::string AchievementLogicSerializer::BuildMemRefChain(const std::vector<ra::data::models::MemoryNoteModel::Reference>& vChain,
+    uint32_t nLeafOffset, ra::data::Memory::Size nLeafSize)
+{
     if (vChain.empty())
         return "";
 
@@ -396,11 +402,15 @@ std::string AchievementLogicSerializer::BuildMemRefChain(const std::vector<ra::d
 
     AppendConditionType(sBuffer, Requirement::Type::Measured);
 
-    nSize = vChain.back().pMemoryNote->GetMemSize();
+    nSize = nLeafSize;
     if (nSize == ra::data::Memory::Size::Unknown)
-        nSize = ra::data::Memory::Size::EightBit;
+    {
+        nSize = vChain.back().pMemoryNote->GetMemSize();
+        if (nSize == ra::data::Memory::Size::Unknown)
+            nSize = ra::data::Memory::Size::EightBit;
+    }
 
-    AppendOperand(sBuffer, Requirement::OperandType::Address, nSize, nAddress);
+    AppendOperand(sBuffer, Requirement::OperandType::Address, nSize, nAddress + nLeafOffset);
 
     return sBuffer;
 }

@@ -864,11 +864,26 @@ public:
         Assert::AreEqual(std::wstring(L"[32-bit] Max HP"), pBookmarks.Items().GetItemAt(0)->GetRealNote());
     }
 
-    TEST_METHOD(TestBookmarkCurrentAddressInsideMultiByteNote)
+    TEST_METHOD(TestBookmarkCurrentAddressInsideValueNote)
     {
         MemoryInspectorViewModelHarness inspector;
 
         inspector.mockGameContext.Assets().FindMemoryNotes()->SetNote({ 4U }, L"[16-bit] Score");
+
+        inspector.SetCurrentAddress(5U);
+        inspector.BookmarkCurrentAddress();
+
+        const auto& pBookmarks = inspector.mockWindowManager.MemoryBookmarks.Bookmarks();
+        Assert::AreEqual({ 1U }, pBookmarks.Items().Count());
+        Assert::AreEqual({ 4U }, pBookmarks.Items().GetItemAt(0)->GetAddress());
+        Assert::AreEqual(ra::data::Memory::Size::SixteenBit, pBookmarks.Items().GetItemAt(0)->GetSize());
+    }
+
+    TEST_METHOD(TestBookmarkCurrentAddressInsideMultiByteNote)
+    {
+        MemoryInspectorViewModelHarness inspector;
+
+        inspector.mockGameContext.Assets().FindMemoryNotes()->SetNote({ 4U }, L"[16 bytes] Player Struct");
 
         inspector.SetCurrentAddress(5U);
         inspector.BookmarkCurrentAddress();

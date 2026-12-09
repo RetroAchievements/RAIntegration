@@ -127,21 +127,11 @@ bool ArrayMemoryNoteModel::GetChainTo(std::vector<MemoryNoteModel::Reference>& v
 
     const auto nElementIndex = nOffset / m_nBytesPerElement;
 
-    // Include the offset to the element so base address calculations in the child will be correct.
+    // Store the element start so consumers can compute offsets from the selected element.
     const auto nIndex = vChain.size();
     vChain.emplace_back(this, nBaseAddress + m_nAddress + nElementIndex * m_nBytesPerElement, 0);
-
-    if (StructuredMemoryNoteModel::GetChainTo(vChain, nSearchAddress))
-    {
-        // Adjust the address back to the start of the array.
-        auto& pReference = vChain.at(nIndex);
-        pReference.nAddress = nBaseAddress + m_nAddress;
-        pReference.nElementIndex = nElementIndex;
-    }
-    else
-    {
-        vChain.at(nIndex).nElementIndex = nElementIndex;
-    }
+    StructuredMemoryNoteModel::GetChainTo(vChain, nSearchAddress);
+    vChain.at(nIndex).nElementIndex = nElementIndex;
 
     return true;
 }

@@ -71,6 +71,12 @@ public:
     /// Result will include a Measured flag for immediate use in bookmarks.
     /// </remarks>
     static std::string BuildMemRefChain(const std::vector<ra::data::models::MemoryNoteModel::Reference>& vChain);
+
+    /// <summary>
+    /// Constructs the serialized logic to read memory at a leaf offset inside a memory note chain.
+    /// </summary>
+    static std::string BuildMemRefChain(const std::vector<ra::data::models::MemoryNoteModel::Reference>& vChain,
+                                        uint32_t nLeafOffset, ra::data::Memory::Size nLeafSize);
 };
 
 } // namespace util

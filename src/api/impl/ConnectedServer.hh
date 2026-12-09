@@ -16,7 +16,6 @@ public:
     const char* Name() const noexcept override { return m_sHost.c_str(); }
 
     ResolveHash::Response ResolveHash(const ResolveHash::Request& request) override;
-    UpdateRichPresence::Response UpdateRichPresence(const UpdateRichPresence::Request& request) override;
     UploadBadge::Response UploadBadge(const UploadBadge::Request& request) override;
 
 private:

@@ -6,7 +6,7 @@
 
 #include "util\Log.hh"
 
-#include "data\context\SessionTracker.hh"
+#include "context\ISessionTracker.hh"
 
 #include "services\AchievementRuntime.hh"
 #include "services\GameIdentifier.hh"
@@ -63,7 +63,7 @@ static int DoShutdown()
 
     ra::services::ServiceLocator::Get<ra::services::IConfiguration>().Save();
 
-    ra::services::ServiceLocator::GetMutable<ra::data::context::SessionTracker>().EndSession();
+    ra::services::ServiceLocator::GetMutable<ra::context::ISessionTracker>().EndSession();
 
     ra::services::ServiceLocator::GetMutable<ra::data::context::GameContext>().LoadGame(0U, "");
 

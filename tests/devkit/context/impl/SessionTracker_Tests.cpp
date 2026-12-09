@@ -1,25 +1,18 @@
-#include "CppUnitTest.h"
+#include "context/impl/SessionTracker.hh"
 
-#include "data\context\SessionTracker.hh"
+#include "testutil/CppUnitTest.hh"
 
-#include "tests\RA_UnitTestHelpers.h"
-#include "tests\data\DataAsserts.hh"
-
-#include "tests\devkit\context\mocks\MockRcClient.hh"
-#include "tests\devkit\services\mocks\MockClock.hh"
-#include "tests\devkit\services\mocks\MockConfiguration.hh"
-#include "tests\devkit\services\mocks\MockLocalStorage.hh"
-#include "tests\devkit\services\mocks\MockThreadPool.hh"
-#include "tests\mocks\MockAchievementRuntime.hh"
-#include "tests\mocks\MockGameContext.hh"
-
-using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+#include "tests/devkit/services/mocks/MockClock.hh"
+#include "tests/devkit/services/mocks/MockConfiguration.hh"
+#include "tests/devkit/services/mocks/MockLocalStorage.hh"
+#include "tests/devkit/services/mocks/MockLogger.hh"
+#include "tests/devkit/services/mocks/MockThreadPool.hh"
 
 using ra::services::StorageItemType;
 
 namespace ra {
-namespace data {
 namespace context {
+namespace impl {
 namespace tests {
 
 TEST_CLASS(SessionTracker_Tests)
@@ -28,39 +21,32 @@ public:
     class SessionTrackerHarness : public SessionTracker
     {
     public:
-        GSL_SUPPRESS_F6 SessionTrackerHarness(const char* sUsername = "User") noexcept
-            : m_sUsername(sUsername), m_sUsernameWide(ra::util::String::Widen(sUsername))
+        GSL_SUPPRESS_F6 SessionTrackerHarness() noexcept
         {
-            mockRuntime.MockGame();
+            m_sUsername = L"User";
         }
 
-        ra::context::mocks::MockRcClient mockRcClient;
-        ra::data::context::mocks::MockGameContext mockGameContext;
-        ra::services::mocks::MockAchievementRuntime mockRuntime;
         ra::services::mocks::MockClock mockClock;
         ra::services::mocks::MockConfiguration mockConfiguration;
         ra::services::mocks::MockLocalStorage mockStorage;
+        ra::services::mocks::MockLogger mockLogger;
         ra::services::mocks::MockThreadPool mockThreadPool;
 
 
         bool HasStoredData() const
         {
-            return mockStorage.HasStoredData(StorageItemType::SessionStats, m_sUsernameWide);
+            return mockStorage.HasStoredData(StorageItemType::SessionStats, m_sUsername);
         }
 
         const std::string& GetStoredData() const
         {
-            return mockStorage.GetStoredData(StorageItemType::SessionStats, m_sUsernameWide);
+            return mockStorage.GetStoredData(StorageItemType::SessionStats, m_sUsername);
         }
 
         void MockStoredData(const std::string& sContents)
         {
-            mockStorage.MockStoredData(StorageItemType::SessionStats, m_sUsernameWide, sContents);
+            mockStorage.MockStoredData(StorageItemType::SessionStats, m_sUsername, sContents);
         }
-
-    private:
-        std::string m_sUsername;
-        std::wstring m_sUsernameWide;
     };
 
     TEST_METHOD(TestEmptyFile)
@@ -71,7 +57,6 @@ public:
         Assert::IsFalse(tracker.HasStoredData());
 
         // BeginSession should begin the session, but not write to the file
-        tracker.mockGameContext.SetGameId(1234U);
         tracker.BeginSession(1234U);
         tracker.mockThreadPool.ExecuteNextTask(); // execute async server call
         Assert::AreEqual({ 1U }, tracker.mockThreadPool.PendingTasks());
@@ -111,7 +96,6 @@ public:
         Assert::IsTrue(tracker.HasStoredData());
 
         // BeginSession should begin the session, but not write to the file
-        tracker.mockGameContext.SetGameId(1234U);
         tracker.BeginSession(1234U);
         tracker.mockThreadPool.ExecuteNextTask(); // execute async server call
         Assert::AreEqual(sInitialValue, tracker.GetStoredData());
@@ -147,7 +131,6 @@ public:
         std::string sInitialValue("1234:1534000000:1732:00\n");
         SessionTrackerHarness tracker;
         tracker.MockStoredData(sInitialValue);
-        tracker.mockGameContext.SetGameId(1234U);
 
         tracker.Initialize("User");
         tracker.BeginSession(1234U);
@@ -162,7 +145,6 @@ public:
             "1234:1534200000:591:0b\n");
         SessionTrackerHarness tracker;
         tracker.MockStoredData(sInitialValue);
-        tracker.mockGameContext.SetGameId(1234U);
 
         tracker.Initialize("User");
         tracker.BeginSession(1234U);
@@ -180,7 +162,6 @@ public:
         tracker.Initialize("User");
         Assert::IsTrue(tracker.HasStoredData());
 
-        tracker.mockGameContext.SetGameId(1234U);
         tracker.BeginSession(1234U);
         Assert::AreEqual(sInitialValue, tracker.GetStoredData());
 
@@ -218,6 +199,6 @@ public:
 };
 
 } // namespace tests
+} // namespace impl
 } // namespace context
-} // namespace data
 } // namespace ra

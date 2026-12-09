@@ -61,6 +61,7 @@
     <ClCompile Include="context\impl\DevKitContext.cpp" />
     <ClCompile Include="context\impl\EmulatorMemoryContext.cpp" />
     <ClCompile Include="context\impl\RcClient.cpp" />
+    <ClCompile Include="context\impl\SessionTracker.cpp" />
     <ClCompile Include="data\CapturedMemoryBlock.cpp" />
     <ClCompile Include="data\DataModelBase.cpp" />
     <ClCompile Include="data\DataModelCollection.cpp" />
@@ -105,7 +106,9 @@
     <ClInclude Include="context\impl\DevKitContext.hh" />
     <ClInclude Include="context\impl\EmulatorMemoryContext.hh" />
     <ClInclude Include="context\impl\RcClient.hh" />
+    <ClInclude Include="context\impl\SessionTracker.hh" />
     <ClInclude Include="context\IRcClient.hh" />
+    <ClInclude Include="context\ISessionTracker.hh" />
     <ClInclude Include="context\UserContext.hh" />
     <ClInclude Include="data\AsyncObject.hh" />
     <ClInclude Include="data\CapturedMemoryBlock.hh" />

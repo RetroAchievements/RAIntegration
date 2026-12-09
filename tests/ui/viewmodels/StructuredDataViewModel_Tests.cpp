@@ -1549,6 +1549,67 @@ public:
             L"+0x0A: [16-bit] Max HP"));
     }
 
+    TEST_METHOD(TestNewFieldText)
+    {
+        StructuredDataBrowserViewModelHarness inspector;
+        inspector.mockConsoleContext.SetId(ConsoleID::PlayStation2);
+        inspector.mockGameContext.SetGameId(1);
+        inspector.mockGameContext.NotifyActiveGameChanged(); // enable note support
+
+        std::array<uint8_t, 64> memory = {};
+        inspector.mockConsoleContext.AddMemoryRegion(0x00, 0x3F, ra::data::MemoryRegion::Type::SystemRAM);
+        inspector.mockEmulatorContext.MockMemory(memory);
+
+        inspector.mockGameContext.Assets().FindMemoryNotes()->SetNote({ 4U },
+            L"[32-bit pointer] Player data\r\n"
+            L"+8: [16-bit] Current HP\r\n");
+
+        memory.at(0x0004) = 0x0C;
+        memory.at(0x0014) = 0x10;
+        memory.at(0x0016) = 'B';
+        memory.at(0x0017) = 'o';
+        memory.at(0x0018) = 'b';
+        inspector.mockGameContext.Assets().FindMemoryNotes()->DoFrame();
+
+        inspector.SetSelectedRootAddress({ 4U });
+        inspector.DoFrame();
+        Assert::AreEqual({ 4U }, inspector.GetSelectedRootAddress());
+        Assert::AreEqual({ 1U }, inspector.Fields().Items().Count());
+        inspector.AssertField(0, 8, 20, L"+0008", L"Current HP", ra::data::Memory::Size::SixteenBit, ra::data::Memory::Format::Dec, L"16");
+
+        // Initial field size is copied from the last field
+        inspector.NewField();
+        Assert::AreEqual({ 2U }, inspector.Fields().Items().Count());
+        inspector.AssertField(0, 8, 20, L"+0008", L"Current HP", ra::data::Memory::Size::SixteenBit, ra::data::Memory::Format::Dec, L"16");
+        inspector.AssertField(1, 10, 22, L"+000a", L"", ra::data::Memory::Size::SixteenBit, ra::data::Memory::Format::Dec, L"28482");
+
+        // Note should not be updated until description or offset is changed
+        inspector.AssertNote({ 4U }, std::wstring(
+            L"[32-bit pointer] Player data\r\n"
+            L"+8: [16-bit] Current HP\r\n"));
+
+        inspector.Fields().Items().GetItemAt(1)->SetSelected(true);
+        Assert::AreEqual(std::wstring(L"[16-bit]"), inspector.GetCurrentFieldNote());
+        inspector.Fields().Items().GetItemAt(1)->SetSize(ra::data::Memory::Size::Text);
+        Assert::AreEqual(std::wstring(L"[8-byte ASCII] "), inspector.GetCurrentFieldNote());
+
+        inspector.SetCurrentFieldNote(L"[8-byte ASCII] Name");
+        Assert::AreEqual({ 2U }, inspector.Fields().Items().Count());
+        inspector.AssertField(0, 8, 20, L"+0008", L"Current HP", ra::data::Memory::Size::SixteenBit, ra::data::Memory::Format::Dec, L"16");
+        inspector.AssertField(1, 10, 22, L"+000a", L"Name", ra::data::Memory::Size::Text, ra::data::Memory::Format::Dec, L"Bob");
+
+        inspector.AssertNote({ 4U }, std::wstring(
+            L"[32-bit pointer] Player data\r\n"
+            L"+0x08: [16-bit] Current HP\r\n"
+            L"+0x0A: [8-byte ASCII] Name"));
+
+        inspector.NewField();
+        Assert::AreEqual({ 3U }, inspector.Fields().Items().Count());
+        inspector.AssertField(0, 8, 20, L"+0008", L"Current HP", ra::data::Memory::Size::SixteenBit, ra::data::Memory::Format::Dec, L"16");
+        inspector.AssertField(1, 10, 22, L"+000a", L"Name", ra::data::Memory::Size::Text, ra::data::Memory::Format::Dec, L"Bob");
+        inspector.AssertField(2, 18, 30, L"+0012", L"", ra::data::Memory::Size::Text, ra::data::Memory::Format::Dec, L"");
+    }
+
     TEST_METHOD(TestRemoveSelectedField)
     {
         StructuredDataBrowserViewModelHarness inspector;

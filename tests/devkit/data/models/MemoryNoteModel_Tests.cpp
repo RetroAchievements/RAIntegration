@@ -174,6 +174,8 @@ public:
         TestNoteSize(L"[24-bit]\r\nIt's really 32-bit, but the top byte will never be non-zero\r\n", 3U, Memory::Size::TwentyFourBit);
 
         TestNoteSize(L"[13-bytes ASCII] Character Name", 13U, Memory::Size::Text);
+        TestNoteSize(L"[13-bytes] Character Name (ASCII)", 13U, Memory::Size::Text);
+        TestNoteSize(L"[2-byte ASCII] Language Code", 2U, Memory::Size::Text);
     }
 
     TEST_METHOD(TestExtractFormat)

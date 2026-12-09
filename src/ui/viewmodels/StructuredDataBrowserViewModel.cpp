@@ -861,11 +861,19 @@ void StructuredDataBrowserViewModel::BuildNoteForCurrentNode(ra::util::StringBui
         if (!pField)
             continue;
 
-        Expects(pField->m_pNote != nullptr);
-        AppendNoteOffsetAndSize(builder, sIndent, *pField->m_pNote, pField->m_nOffset - nAdjustment, pField->GetSize());
+        const auto nOffset = pField->m_nOffset - nAdjustment;
+        if (pField->m_pNote == nullptr)
+        {
+            builder.Append(ra::util::String::Printf(L"\r\n%s0x%02X: [%s]",
+                sIndent, ra::to_unsigned(nOffset), ra::data::Memory::SizeString(pField->GetSize())));
+        }
+        else
+        {
+            AppendNoteOffsetAndSize(builder, sIndent, *pField->m_pNote, nOffset, pField->GetSize());
+        }
 
         const auto& sDescription = pField->GetDescription();
-        if (pField->m_pNote->GetType() == ra::data::models::MemoryNoteType::Pointer && ra::util::String::StartsWith(sDescription, L"[pointer] "))
+        if (pField->m_pNote && pField->m_pNote->GetType() == ra::data::models::MemoryNoteType::Pointer && ra::util::String::StartsWith(sDescription, L"[pointer] "))
             builder.Append(sDescription.substr(10));
         else
             builder.Append(sDescription);

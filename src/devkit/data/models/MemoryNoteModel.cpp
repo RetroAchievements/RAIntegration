@@ -70,6 +70,7 @@ public:
 private:
     void ExtractSizeFromLine(std::wstring_view svLine);
     void ExtractSize(std::wstring_view svNote);
+    void CheckForFormatAnnotation(std::wstring_view svLine);
     static Memory::Size GetImpliedPointerSize() noexcept;
 
     uint32_t m_nBytesPerElement = 0;
@@ -402,7 +403,7 @@ MemoryNoteParser::TokenType MemoryNoteParser::NextToken(std::wstring& sWord) con
     return TokenType::Other;
 }
 
-static Memory::Format CheckForFormatAnnotation(std::wstring_view svLine)
+void UnknownMemoryNoteModel::CheckForFormatAnnotation(std::wstring_view svLine)
 {
     wchar_t sWord[6] = {};
     auto pIter = svLine.cbegin();
@@ -428,9 +429,32 @@ static Memory::Format CheckForFormatAnnotation(std::wstring_view svLine)
 
             const std::wstring_view svWord(sWord, 3);
             if (svWord.compare(L"hex") == 0)
-                return Memory::Format::Hex;
+            {
+                m_nMemFormat = Memory::Format::Hex;
+                break;
+            }
             if (svWord.compare(L"bcd") == 0)
-                return Memory::Format::Hex;
+            {
+                m_nMemFormat = Memory::Format::Hex;
+                break;
+            }
+        }
+        else if (nWordLength == 5)
+        {
+            --pIter;
+            sWord[4] = gsl::narrow_cast<wchar_t>(tolower(*pIter--));
+            sWord[3] = gsl::narrow_cast<wchar_t>(tolower(*pIter--));
+            sWord[2] = gsl::narrow_cast<wchar_t>(tolower(*pIter--));
+            sWord[1] = gsl::narrow_cast<wchar_t>(tolower(*pIter--));
+            sWord[0] = gsl::narrow_cast<wchar_t>(tolower(*pIter));
+            pIter += 3;
+
+            const std::wstring_view svWord(sWord, 5);
+            if (svWord.compare(L"ascii") == 0)
+            {
+                m_nMemSize = Memory::Size::Text;
+                break;
+            }
         }
 
         if (pIter == pEnd)
@@ -438,8 +462,6 @@ static Memory::Format CheckForFormatAnnotation(std::wstring_view svLine)
 
         ++pIter;
     }
-
-    return Memory::Format::Unknown;
 }
 
 void UnknownMemoryNoteModel::ExtractSizeFromLine(std::wstring_view svLine)
@@ -463,7 +485,7 @@ void UnknownMemoryNoteModel::ExtractSizeFromLine(std::wstring_view svLine)
         {
             // If a format was not identified, check for a secondary format annotation.
             if (m_nMemFormat == Memory::Format::Unknown)
-                m_nMemFormat = CheckForFormatAnnotation(svLine);
+                CheckForFormatAnnotation(svLine);
 
             return;
         }
@@ -532,6 +554,8 @@ void UnknownMemoryNoteModel::ExtractSize(std::wstring_view svNote)
         }
         else if (nTokenType == MemoryNoteParser::TokenType::ASCII)
         {
+            if (bLastWordIsSize)
+                m_nMemSize = Memory::Size::Text;
             bFoundASCII = true;
         }
         else if (bLastWordIsSize)

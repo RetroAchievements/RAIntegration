@@ -1562,7 +1562,7 @@ public:
 
         inspector.mockGameContext.Assets().FindMemoryNotes()->SetNote({ 4U },
             L"[32-bit pointer] Player data\r\n"
-            L"+8: [16-bit] Current HP\r\n");
+            L"+8: [16-bit] Current HP");
 
         memory.at(0x0004) = 0x0C;
         memory.at(0x0014) = 0x10;
@@ -1586,7 +1586,7 @@ public:
         // Note should not be updated until description or offset is changed
         inspector.AssertNote({ 4U }, std::wstring(
             L"[32-bit pointer] Player data\r\n"
-            L"+8: [16-bit] Current HP\r\n"));
+            L"+8: [16-bit] Current HP"));
 
         inspector.Fields().Items().GetItemAt(1)->SetSelected(true);
         Assert::AreEqual(std::wstring(L"[16-bit]"), inspector.GetCurrentFieldNote());
@@ -1608,6 +1608,13 @@ public:
         inspector.AssertField(0, 8, 20, L"+0008", L"Current HP", ra::data::Memory::Size::SixteenBit, ra::data::Memory::Format::Dec, L"16");
         inspector.AssertField(1, 10, 22, L"+000a", L"Name", ra::data::Memory::Size::Text, ra::data::Memory::Format::Dec, L"Bob");
         inspector.AssertField(2, 18, 30, L"+0012", L"", ra::data::Memory::Size::Text, ra::data::Memory::Format::Dec, L"");
+
+        inspector.Fields().Items().GetItemAt(1)->SetSelected(false);
+        inspector.Fields().Items().GetItemAt(0)->SetSelected(true);
+        Assert::AreEqual(std::wstring(L"[16-bit] Current HP"), inspector.GetCurrentFieldNote());
+        inspector.Fields().Items().GetItemAt(0)->SetSize(ra::data::Memory::Size::Text);
+        Assert::AreEqual(std::wstring(L"[2-byte ASCII] Current HP"), inspector.GetCurrentFieldNote());
+        Assert::AreEqual(ra::data::Memory::Size::Text, inspector.Fields().Items().GetItemAt(0)->GetSize());
     }
 
     TEST_METHOD(TestRemoveSelectedField)

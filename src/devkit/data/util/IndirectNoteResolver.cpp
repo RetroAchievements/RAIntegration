@@ -37,6 +37,8 @@ static void AppendSubNoteOffset(uint32_t nFinalAddress,
                 pIndexNode.nType = ra::data::util::IndirectNoteResolver::NodeType::ArrayIndex;
                 pIndexNode.nValue = pNote.nElementIndex;
                 pIndexNode.pNote = pNote.pMemoryNote;
+
+                nAddress += pNote.nElementIndex * pArrayNote->GetElementSize();
             }
         }
     }
@@ -161,8 +163,7 @@ static uint32_t ResolveOperandRecursive(const rc_operand_t* pOperand,
             std::vector<ra::data::models::MemoryNoteModel::Reference> vNoteChain;
             if (pMemoryNotes.GetChainTo(vNoteChain, nAddress))
             {
-                const auto* pFrontArray = dynamic_cast<const ra::data::models::ArrayMemoryNoteModel*>(vNoteChain.front().pMemoryNote);
-                pNode.nValue = pFrontArray ? pFrontArray->GetAddress() : vNoteChain.front().nAddress;
+                pNode.nValue = vNoteChain.front().nAddress;
                 pNode.pNote = vNoteChain.front().pMemoryNote;
 
                 AppendSubNoteOffset(nAddress, vNoteChain, vParentChain);

@@ -926,6 +926,24 @@ public:
         Assert::AreEqual({ 0x1dU }, pBookmarks.Items().GetItemAt(0)->GetAddress());
         Assert::AreEqual(ra::data::Memory::Size::EightBit, pBookmarks.Items().GetItemAt(0)->GetSize());
     }
+
+    TEST_METHOD(TestBookmarkCurrentAddressDeeplyNestedArray)
+    {
+        MemoryInspectorViewModelHarness inspector;
+
+        inspector.mockGameContext.Assets().FindMemoryNotes()->SetNote({ 0x10U },
+            L"[64 bytes] Outer\n"
+            L"+4=[4x8 bytes] Mid\n"
+            L"+|0=[2x2 bytes] Inner");
+
+        inspector.SetCurrentAddress(0x1fU);
+        inspector.BookmarkCurrentAddress();
+
+        const auto& pBookmarks = inspector.mockWindowManager.MemoryBookmarks.Bookmarks();
+        Assert::AreEqual({ 1U }, pBookmarks.Items().Count());
+        Assert::AreEqual({ 0x1fU }, pBookmarks.Items().GetItemAt(0)->GetAddress());
+        Assert::AreEqual(ra::data::Memory::Size::EightBit, pBookmarks.Items().GetItemAt(0)->GetSize());
+    }
 };
 
 } // namespace tests

@@ -3,7 +3,6 @@
 #include "data\context\GameContext.hh"
 #include "data\models\ArrayMemoryNoteModel.hh"
 #include "data\models\PointerMemoryNoteModel.hh"
-#include "data\models\StructuredMemoryNoteModel.hh"
 #include "data\util\AchievementLogicSerializer.hh"
 
 #include "services\IConfiguration.hh"
@@ -297,12 +296,11 @@ void MemoryInspectorViewModel::OnCurrentAddressChanged(ra::data::ByteAddress nNe
             const auto pArrayNote = dynamic_cast<const ra::data::models::ArrayMemoryNoteModel*>(pChain.pMemoryNote);
             if (pArrayNote)
             {
-                const auto nArrayAddress = pChain.nAddress - (pChain.nElementIndex * pArrayNote->GetElementSize());
                 if (pArrayNote->GetElementCount() == 1)
-                    sIndirectNote += ra::util::String::Printf(L"[Struct at %s]\r\n", pMemoryContext.FormatAddress(nArrayAddress));
+                    sIndirectNote += ra::util::String::Printf(L"[Struct at %s]\r\n", pMemoryContext.FormatAddress(pChain.nAddress));
                 else
                     sIndirectNote += ra::util::String::Printf(L"[Array at %s, element %u]\r\n",
-                        pMemoryContext.FormatAddress(nArrayAddress), pChain.nElementIndex);
+                        pMemoryContext.FormatAddress(pChain.nAddress), pChain.nElementIndex);
 
                 continue;
             }
@@ -348,15 +346,35 @@ std::string MemoryInspectorViewModel::GetCurrentAddressMemRefChain() const
     std::vector<ra::data::models::MemoryNoteModel::Reference> vChain;
     if (pMemoryNotes && pMemoryNotes->GetChainTo(vChain, nAddress))
     {
-        const auto& pLeafReference = vChain.back();
-        const auto* pLeafNote = pLeafReference.pMemoryNote;
-        Expects(pLeafNote != nullptr);
+        std::unique_ptr<ra::data::models::MemoryNoteModel> pTemporaryNote;
 
-        const auto bUseViewerSize = pLeafNote->GetMemSize() >= ra::data::Memory::Size::Unknown;
-        const auto nLeafOffset = bUseViewerSize ? nAddress - pLeafReference.nAddress : 0;
+        // if the memory note doesn't specify an explicit size, use the selected viewer mode size.
+        const auto* pLastNote = vChain.back().pMemoryNote;
+        Expects(pLastNote != nullptr);
+        if (pLastNote->GetMemSize() >= ra::data::Memory::Size::Unknown) // Unknown, Array, or Text
+        {
+            // the address of a nested note is the offset from its parent address
+            auto nOffset = nAddress - vChain.back().nAddress;;
 
-        return ra::data::util::AchievementLogicSerializer::BuildMemRefChain(vChain, nLeafOffset,
-            bUseViewerSize ? Viewer().GetSize() : pLeafNote->GetMemSize());
+            const auto* pArrayNote = dynamic_cast<const ra::data::models::ArrayMemoryNoteModel*>(pLastNote);
+            if (pArrayNote != nullptr)
+            {
+                // the last note found is the containing array. add a placeholder for the offset inside the array element
+                nOffset -= vChain.back().nElementIndex * pArrayNote->GetElementSize();
+                vChain.emplace_back(nullptr, nOffset, 0);
+            }
+            else
+            {
+                nOffset += pLastNote->GetAddress();
+            }
+
+            pTemporaryNote = ra::data::models::MemoryNoteModel::Parse(L"Virtual Note");
+            pTemporaryNote->SetAddress(nOffset);
+            pTemporaryNote->SetMemSize(Viewer().GetSize());
+            vChain.back().pMemoryNote = pTemporaryNote.get();
+        }
+
+        return ra::data::util::AchievementLogicSerializer::BuildMemRefChain(vChain);
     }
 
     std::string sMemRef;

@@ -317,12 +317,6 @@ std::string AchievementLogicSerializer::BuildMemRefChain(const ra::data::models:
 
 std::string AchievementLogicSerializer::BuildMemRefChain(const std::vector<ra::data::models::MemoryNoteModel::Reference>& vChain)
 {
-    return BuildMemRefChain(vChain, 0, ra::data::Memory::Size::Unknown);
-}
-
-std::string AchievementLogicSerializer::BuildMemRefChain(const std::vector<ra::data::models::MemoryNoteModel::Reference>& vChain,
-    uint32_t nLeafOffset, ra::data::Memory::Size nLeafSize)
-{
     if (vChain.empty())
         return "";
 
@@ -350,23 +344,21 @@ std::string AchievementLogicSerializer::BuildMemRefChain(const std::vector<ra::d
 
         nAddress = pNote->GetAddress();
         const auto* pArrayNote = dynamic_cast<const ra::data::models::ArrayMemoryNoteModel*>(pNote);
-        if (pArrayNote)
+        while (pArrayNote != nullptr)
         {
             nAddress += vChain.at(i).nElementIndex * pArrayNote->GetElementSize();
 
             // an array note may be the leaf of the chain, in which case we should not try to consume it
-            if (i + 1 < vChain.size())
-            {
-                const auto& pChildReference = vChain.at(++i);
-                pNote = pChildReference.pMemoryNote;
-                Expects(pNote != nullptr);
+            if (i + 1 == vChain.size())
+                break;
 
-                nAddress += pNote->GetAddress();
+            pNote = vChain.at(++i).pMemoryNote;
+            Expects(pNote != nullptr);
 
-                const auto* pChildArrayNote = dynamic_cast<const ra::data::models::ArrayMemoryNoteModel*>(pNote);
-                if (pChildArrayNote)
-                    nAddress += pChildReference.nElementIndex * pChildArrayNote->GetElementSize();
-            }
+            nAddress += pNote->GetAddress();
+
+            // continue consuming nested array notes
+            pArrayNote = dynamic_cast<const ra::data::models::ArrayMemoryNoteModel*>(pNote);
         }
 
         if (nBitmaskOffset != std::string::npos)
@@ -407,15 +399,11 @@ std::string AchievementLogicSerializer::BuildMemRefChain(const std::vector<ra::d
 
     AppendConditionType(sBuffer, Requirement::Type::Measured);
 
-    nSize = nLeafSize;
+    nSize = vChain.back().pMemoryNote->GetMemSize();
     if (nSize == ra::data::Memory::Size::Unknown)
-    {
-        nSize = vChain.back().pMemoryNote->GetMemSize();
-        if (nSize == ra::data::Memory::Size::Unknown)
-            nSize = ra::data::Memory::Size::EightBit;
-    }
+        nSize = ra::data::Memory::Size::EightBit;
 
-    AppendOperand(sBuffer, Requirement::OperandType::Address, nSize, nAddress + nLeafOffset);
+    AppendOperand(sBuffer, Requirement::OperandType::Address, nSize, nAddress);
 
     return sBuffer;
 }

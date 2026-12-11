@@ -342,6 +342,20 @@ public:
         Assert::AreEqual(std::wstring(L"This is a note."), vParentChain.back().pNote->GetNote());
     }
 
+    TEST_METHOD(TestArrayAddressNoField)
+    {
+        IndirectNoteResolverHarness resolver;
+        resolver.mockGameContext.SetNote({ 0x10U }, L"[4x16 bytes]");
+        resolver.Parse("0xH0023=3");
+
+        std::vector<IndirectNoteResolver::Node> vParentChain;
+        Assert::AreEqual(0x23U, resolver.ResolveOperand(resolver.GetCondition(0), true, vParentChain));
+        Assert::AreEqual({ 3U }, vParentChain.size());
+        Assert::AreEqual(std::wstring(L"0x0010[1]+3"), resolver.BuildPath(vParentChain));
+        Assert::AreEqual(std::wstring(L"[4x16 bytes]"), vParentChain.front().pNote->GetNote());
+        Assert::AreEqual(std::wstring(L"[4x16 bytes]"), vParentChain.back().pNote->GetNote());
+    }
+
     TEST_METHOD(TestStructAddress)
     {
         IndirectNoteResolverHarness resolver;

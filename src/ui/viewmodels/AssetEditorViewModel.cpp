@@ -630,8 +630,7 @@ void AssetEditorViewModel::HandleStateChanged(ra::data::models::AssetState nOldS
 {
     // make sure to update the hit counts in the frame where the achievement triggers
     // before it's deactivated, which might remove it from the runtime
-    if (nNewState == ra::data::models::AssetState::Triggered)
-        Trigger().DoFrame();
+    UpdateAssetFrameValues();
 
     const bool bIsActive = ra::data::models::AssetModelBase::IsActive(nNewState);
     const bool bWasActive = ra::data::models::AssetModelBase::IsActive(nOldState);
@@ -684,13 +683,6 @@ void AssetEditorViewModel::HandleStateChanged(ra::data::models::AssetState nOldS
         SetValue(WaitingLabelProperty, L"Waiting");
     else if (nOldState == ra::data::models::AssetState::Waiting)
         SetValue(WaitingLabelProperty, WaitingLabelProperty.GetDefaultValue());
-
-    // if the trigger is active, update the counters in the display list
-    // otherwise, just update the measured value.
-    if (bIsActive)
-        UpdateAssetFrameValues();
-    else
-        UpdateMeasuredValue();
 
     // if the achievement changed between active and inactive, update the active achievements
     if (bIsActive != bWasActive)
@@ -1045,47 +1037,50 @@ void AssetEditorViewModel::UpdateDebugHighlights()
 {
     const rc_trigger_t* pTrigger = nullptr;
 
-    switch (m_pAsset->GetType())
+    if (m_pAsset)
     {
-        case ra::data::models::AssetType::Achievement:
+        switch (m_pAsset->GetType())
         {
-            const auto* pAchievement = dynamic_cast<ra::data::models::AchievementModel*>(m_pAsset);
-            if (pAchievement)
-                pTrigger = pAchievement->GetRuntimeTrigger();
-            break;
-        }
-
-        case ra::data::models::AssetType::Leaderboard:
-        {
-            const auto* pLeaderboard = dynamic_cast<ra::data::models::LeaderboardModel*>(m_pAsset);
-            const auto* pLeaderboardDefinition = pLeaderboard ? pLeaderboard->GetRuntimeLeaderboard() : nullptr;
-            if (pLeaderboardDefinition == nullptr)
-                break;
-
-            UpdateLeaderboardPartColors(m_vLeaderboardParts, pLeaderboardDefinition);
-
-            switch (GetSelectedLeaderboardPart())
+            case ra::data::models::AssetType::Achievement:
             {
-                case LeaderboardPart::Start:
-                    pTrigger = &pLeaderboardDefinition->start;
-                    break;
-                case LeaderboardPart::Submit:
-                    pTrigger = &pLeaderboardDefinition->submit;
-                    break;
-                case LeaderboardPart::Cancel:
-                    pTrigger = &pLeaderboardDefinition->cancel;
-                    break;
-                case LeaderboardPart::Value:
-                    // pTrigger = pLeaderboardDefinition->value.conditions;
-                    break;
-                default:
-                    break;
+                const auto* pAchievement = dynamic_cast<ra::data::models::AchievementModel*>(m_pAsset);
+                if (pAchievement)
+                    pTrigger = pAchievement->GetRuntimeTrigger();
+                break;
             }
-            break;
-        }
 
-        default:
-            break;
+            case ra::data::models::AssetType::Leaderboard:
+            {
+                const auto* pLeaderboard = dynamic_cast<ra::data::models::LeaderboardModel*>(m_pAsset);
+                const auto* pLeaderboardDefinition = pLeaderboard ? pLeaderboard->GetRuntimeLeaderboard() : nullptr;
+                if (pLeaderboardDefinition == nullptr)
+                    break;
+
+                UpdateLeaderboardPartColors(m_vLeaderboardParts, pLeaderboardDefinition);
+
+                switch (GetSelectedLeaderboardPart())
+                {
+                    case LeaderboardPart::Start:
+                        pTrigger = &pLeaderboardDefinition->start;
+                        break;
+                    case LeaderboardPart::Submit:
+                        pTrigger = &pLeaderboardDefinition->submit;
+                        break;
+                    case LeaderboardPart::Cancel:
+                        pTrigger = &pLeaderboardDefinition->cancel;
+                        break;
+                    case LeaderboardPart::Value:
+                        // pTrigger = pLeaderboardDefinition->value.conditions;
+                        break;
+                    default:
+                        break;
+                }
+                break;
+            }
+
+            default:
+                break;
+        }
     }
 
     m_vmTrigger.UpdateColors(pTrigger);

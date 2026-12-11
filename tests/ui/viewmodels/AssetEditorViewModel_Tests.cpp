@@ -37,6 +37,7 @@
 
 #include <rcheevos\src\client\rc_client_game.h>
 #include <rcheevos\src\runtime\rc_condset.h>
+#include <rcheevos\src\runtime\rc_eval_state.h>
 #include <rcheevos\src\runtime\rc_format.h>
 #include <rcheevos\src\runtime\rc_lboard.h>
 #include <rcheevos\src\runtime\rc_trigger.h>
@@ -1884,6 +1885,47 @@ public:
         editor.DoFrame();
         Assert::AreEqual(std::wstring(L"12345"), editor.GetMeasuredValue());
         Assert::AreEqual(std::wstring(L"2:03.45"), editor.GetFormattedValue());
+    }
+
+    TEST_METHOD(TestDoFrameUpdatesOnTriggerFrame)
+    {
+        AssetEditorViewModelHarness editor;
+        editor.mockRuntime.ActivateAchievement(1234U, "0xH0001=1_M:0xH0002=3");
+        editor.mockGameContext.InitializeFromAchievementRuntime();
+        auto* vmAch = editor.mockGameContext.Assets().FindAchievement(1234U);
+        editor.mockRuntime.SyncAssets();
+
+        std::array<uint8_t, 4> pMemory{};
+        editor.mockEmulatorMemoryContext.MockMemory(pMemory);
+        pMemory.at(1) = 1;
+        pMemory.at(2) = 2;
+
+        editor.LoadAsset(vmAch);
+        auto* pCondition = editor.Trigger().Conditions().GetItemAt(0);
+        Expects(pCondition != nullptr);
+
+        auto* pTrigger = vmAch->GetMutableRuntimeTrigger();
+        Expects(pTrigger != nullptr);
+
+        rc_eval_state_t pEvalState;
+        rc_init_eval_state(&pEvalState, ra::context::mocks::MockEmulatorMemoryContext::Peek, nullptr);
+        rc_test_trigger(pTrigger, &pEvalState);
+
+        vmAch->DoFrame();
+        Assert::AreEqual(ra::data::models::AssetState::Active, vmAch->GetState());
+        editor.DoFrame();
+        Assert::AreEqual(std::wstring(L"2/3"), editor.GetMeasuredValue());
+        Assert::AreEqual(1U, pCondition->GetCurrentHits());
+
+        pMemory.at(2) = 3;
+        rc_init_eval_state(&pEvalState, ra::context::mocks::MockEmulatorMemoryContext::Peek, nullptr);
+        rc_test_trigger(pTrigger, &pEvalState);
+
+        vmAch->DoFrame();
+        Assert::AreEqual(ra::data::models::AssetState::Triggered, vmAch->GetState());
+        editor.DoFrame();
+        Assert::AreEqual(std::wstring(L"[Not Active]"), editor.GetMeasuredValue());
+        Assert::AreEqual(2U, pCondition->GetCurrentHits());
     }
 
     TEST_METHOD(TestDecimalPreferredOnVisible)

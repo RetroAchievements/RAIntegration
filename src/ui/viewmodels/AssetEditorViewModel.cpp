@@ -631,7 +631,7 @@ void AssetEditorViewModel::HandleStateChanged(ra::data::models::AssetState nOldS
     // make sure to update the hit counts in the frame where the achievement triggers
     // before it's deactivated, which might remove it from the runtime
     if (nNewState == ra::data::models::AssetState::Triggered)
-        Trigger().DoFrame();
+        UpdateAssetFrameValues();
 
     const bool bIsActive = ra::data::models::AssetModelBase::IsActive(nNewState);
     const bool bWasActive = ra::data::models::AssetModelBase::IsActive(nOldState);

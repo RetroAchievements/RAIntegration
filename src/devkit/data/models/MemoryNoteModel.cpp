@@ -548,13 +548,33 @@ void UnknownMemoryNoteModel::ExtractSize(std::wstring_view svNote)
                         m_nMemSize = Memory::Size::Float;
                         bWordIsSize = true; // allow trailing be/bigendian
                     }
+                    else if (m_nMemSize == Memory::Size::ThirtyTwoBitBigEndian)
+                    {
+                        m_nMemSize = Memory::Size::FloatBigEndian;
+                    }
                     break;
 
                 case MemoryNoteParser::TokenType::Double:
-                    if (m_nMemSize == Memory::Size::ThirtyTwoBit || m_nBytes == 8)
+                    if (m_nMemSize == Memory::Size::ThirtyTwoBit)
                     {
                         m_nMemSize = Memory::Size::Double32;
                         bWordIsSize = true; // allow trailing be/bigendian
+                    }
+                    else if (m_nMemSize == Memory::Size::ThirtyTwoBitBigEndian)
+                    {
+                        m_nMemSize = Memory::Size::Double32BigEndian;
+                    }
+                    else if (m_nBytes == 8)
+                    {
+                        if (nLastTokenType == MemoryNoteParser::TokenType::BigEndian)
+                        {
+                            m_nMemSize = Memory::Size::Double32BigEndian;
+                        }
+                        else
+                        {
+                            m_nMemSize = Memory::Size::Double32;
+                            bWordIsSize = true; // allow trailing be/bigendian
+                        }
                     }
                     break;
 
@@ -568,6 +588,7 @@ void UnknownMemoryNoteModel::ExtractSize(std::wstring_view svNote)
                         case Memory::Size::Double32: m_nMemSize = Memory::Size::Double32BigEndian; break;
                         default: break;
                     }
+                    bWordIsSize = true; // allow trailing float
                     break;
 
                 case MemoryNoteParser::TokenType::LittleEndian:

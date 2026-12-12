@@ -58,7 +58,7 @@ public:
     const struct rc_richpresence_t* GetRuntimeDefinition() const;
     struct rc_richpresence_t* GetMutableRuntimeDefinition();
 
-    const struct rc_runtime_richpresence_t* GetPublishedRuntimeDefinition() const noexcept { return m_pPublishedRichPresenceInfo; }
+    void RestorePublishedRuntimeDefinition(rc_client_game_info_t* pGame) const noexcept;
 
     /// <summary>
     /// Gets the maximum size of the rich presence script.

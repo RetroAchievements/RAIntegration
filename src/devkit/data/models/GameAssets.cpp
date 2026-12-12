@@ -681,14 +681,12 @@ void GameAssets::DetachFromRuntime() noexcept
                 pClient->game->subsets = m_pPublishedSubsets;
 
             // RichPresenceModel will load itself into the game's runtime.
-            pClient->game->runtime.richpresence = nullptr;
             for (auto& pAsset : *this)
             {
                 const auto* pRichPresence = dynamic_cast<const ra::data::models::RichPresenceModel*>(&pAsset);
                 if (pRichPresence != nullptr)
                 {
-                    GSL_SUPPRESS_TYPE3 pClient->game->runtime.richpresence =
-                        const_cast<struct rc_runtime_richpresence_t*>(pRichPresence->GetPublishedRuntimeDefinition());
+                    pRichPresence->RestorePublishedRuntimeDefinition(pClient->game);
                     break;
                 }
             }

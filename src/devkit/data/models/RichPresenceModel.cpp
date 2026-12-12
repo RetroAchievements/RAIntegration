@@ -228,6 +228,15 @@ bool RichPresenceModel::Deserialize(ra::util::Tokenizer&) noexcept
     return false;
 }
 
+void RichPresenceModel::RestorePublishedRuntimeDefinition(rc_client_game_info_t* pGame) const noexcept
+{
+    if (pGame && m_pRichPresenceInfo && pGame->runtime.richpresence == m_pRichPresenceInfo)
+    {
+        GSL_SUPPRESS_TYPE3 pGame->runtime.richpresence =
+            const_cast<rc_runtime_richpresence_t*>(m_pPublishedRichPresenceInfo);
+    }
+}
+
 void RichPresenceModel::SyncScriptToRuntime()
 {
     ParseScript();

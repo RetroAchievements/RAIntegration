@@ -667,22 +667,20 @@ void GameAssets::SyncAssetsToRuntime()
 
 void GameAssets::DetachFromRuntime() noexcept
 {
-    // detach from the runtime. we're about to destroy all the models
-    // so any injected data wil be invalid.
-    if (m_pPublishedSubsets != nullptr)
+    if (ra::services::ServiceLocator::Exists<ra::context::IRcClient>())
     {
-        if (ra::services::ServiceLocator::Exists<ra::context::IRcClient>())
+        GSL_SUPPRESS_F6 auto* pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
+        if (pClient && pClient->game)
         {
-            GSL_SUPPRESS_F6 auto* pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
-            if (pClient && pClient->game)
-            {
+            // detach from the runtime. we're about to destroy all the models
+            // so any injected data wil be invalid.
+            if (m_pPublishedSubsets != nullptr)
                 pClient->game->subsets = m_pPublishedSubsets;
-                pClient->game->runtime.richpresence = nullptr;
-            }
+            pClient->game->runtime.richpresence = nullptr;
         }
-
-        m_pPublishedSubsets = nullptr;
     }
+
+    m_pPublishedSubsets = nullptr;
 }
 
 } // namespace models

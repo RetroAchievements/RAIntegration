@@ -233,7 +233,7 @@ void RichPresenceModel::SyncScriptToRuntime()
     ParseScript();
 }
 
-void RichPresenceModel::DetachRuntimeLeaderboard(struct rc_client_game_info_t* pGame) noexcept
+void RichPresenceModel::DetachRuntimeRichPresence(struct rc_client_game_info_t* pGame) noexcept
 {
     if (pGame)
         pGame->runtime.richpresence = nullptr;
@@ -263,7 +263,7 @@ void RichPresenceModel::ParseScript()
     if (!pGame || sScript.empty())
     {
         // empty script or no game loaded - clear out previous one
-        DetachRuntimeLeaderboard(pGame);
+        DetachRuntimeRichPresence(pGame);
 
         rc_mutex_unlock(&pClient->state.mutex);
         return;
@@ -281,7 +281,7 @@ void RichPresenceModel::ParseScript()
     if (m_pPublishedRichPresenceInfo && memcmp(m_pPublishedRichPresenceInfo->md5, md5, sizeof(md5)) == 0)
     {
         // switched back to published rich presence
-        DetachRuntimeLeaderboard(pGame);
+        DetachRuntimeRichPresence(pGame);
 
         if (IsActive()) // attach if active
         {
@@ -307,7 +307,7 @@ void RichPresenceModel::ParseScript()
     if (nSize < 0)
     {
         // parse error - disable rich presence
-        DetachRuntimeLeaderboard(pGame);
+        DetachRuntimeRichPresence(pGame);
 
         // set error
         m_sParseError = ra::util::String::Printf(L"Parse error %d (line %u): %s",
@@ -317,7 +317,7 @@ void RichPresenceModel::ParseScript()
     else if (!IsActive())
     {
         // not active. don't actually load into runtime
-        DetachRuntimeLeaderboard(pGame);
+        DetachRuntimeRichPresence(pGame);
     }
     else
     {

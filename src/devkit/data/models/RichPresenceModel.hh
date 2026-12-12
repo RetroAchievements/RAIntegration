@@ -58,6 +58,8 @@ public:
     const struct rc_richpresence_t* GetRuntimeDefinition() const;
     struct rc_richpresence_t* GetMutableRuntimeDefinition();
 
+    const struct rc_runtime_richpresence_t* GetPublishedRuntimeDefinition() const noexcept { return m_pPublishedRichPresenceInfo; }
+
     /// <summary>
     /// Gets the maximum size of the rich presence script.
     /// </summary>
@@ -75,7 +77,7 @@ protected:
 private:
     void WriteRichPresenceScript();
 
-    void DetachRuntimeLeaderboard(struct rc_client_game_info_t* pGame) noexcept;
+    void DetachRuntimeRichPresence(struct rc_client_game_info_t* pGame) noexcept;
     void SyncScriptToRuntime();
     void ParseScript();
     AssetDefinition m_pScript;

@@ -672,11 +672,28 @@ void GameAssets::DetachFromRuntime() noexcept
         GSL_SUPPRESS_F6 auto* pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>().GetClient();
         if (pClient && pClient->game)
         {
-            // detach from the runtime. we're about to destroy all the models
-            // so any injected data wil be invalid.
+            // Detach from the runtime.
+            // We're about to destroy all the models so any injected data wil be invalid.
+
+            // AchievementSetModels will replace the published subsets. If we haven't replaced
+            // them yet (m_pPublishedSubsets == nullptr), don't null out the published value.
             if (m_pPublishedSubsets != nullptr)
                 pClient->game->subsets = m_pPublishedSubsets;
+
+            // RichPresenceModel will load itself into the game's runtime.
             pClient->game->runtime.richpresence = nullptr;
+            for (auto& pAsset : *this)
+            {
+                const auto* pRichPresence = dynamic_cast<const ra::data::models::RichPresenceModel*>(&pAsset);
+                if (pRichPresence != nullptr)
+                {
+                    GSL_SUPPRESS_TYPE3 pClient->game->runtime.richpresence =
+                        const_cast<struct rc_runtime_richpresence_t*>(pRichPresence->GetPublishedRuntimeDefinition());
+                    break;
+                }
+            }
+
+            // All other models are managed through the subsets.
         }
     }
 

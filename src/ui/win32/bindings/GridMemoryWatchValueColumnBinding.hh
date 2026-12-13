@@ -41,7 +41,7 @@ public:
         if (!m_bOpeningIPE && GetWidthType() == WidthType::Pixels)
         {
             // If the text is too wide and it's a float, try to compact the string.
-            const auto nMaxChars = GetWidth() / 9;
+            const size_t nMaxChars = gsl::narrow_cast<size_t>(GetWidth()) / 9;
             if (sText.length() > nMaxChars)
             {
                 const auto* vmItem = dynamic_cast<const ra::ui::viewmodels::MemoryWatchViewModel*>(vmItems.GetViewModelAt(nIndex));

@@ -945,7 +945,6 @@ bool MemorySearchViewModel::GetResult(gsl::index nIndex, ra::services::SearchRes
     return pCurrentResults.pResults.GetMatchingAddress(nIndex, pResult);
 }
 
-
 std::wstring MemorySearchViewModel::GetTooltip(const SearchResultViewModel& vmResult) const
 {
     std::wstring sTooltip = ra::util::String::Printf(L"%s\n%s | Current\n",

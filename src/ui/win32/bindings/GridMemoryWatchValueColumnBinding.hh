@@ -8,6 +8,8 @@
 #include "ui\viewmodels\MemoryWatchViewModel.hh"
 #include "ui\viewmodels\MessageBoxViewModel.hh"
 
+#include "util\Strings.hh"
+
 namespace ra {
 namespace ui {
 namespace win32 {
@@ -29,10 +31,28 @@ public:
         return ra::ui::win32::bindings::GridTextColumnBinding::CreateInPlaceEditor(hParent, pInfo);
     }
 
+    std::wstring GetText(const ra::ui::ViewModelCollectionBase& vmItems, gsl::index nIndex) const override
+    {
+        std::wstring sText = GridTextColumnBinding::GetText(vmItems, nIndex);
+
+        if (GetWidthType() == WidthType::Pixels)
+        {
+            // If the text is too wide and it's a float, try to compact the string.
+            const auto nMaxChars = GetWidth() / 9;
+            if (sText.length() > nMaxChars)
+            {
+                const auto* vmItem = dynamic_cast<const ra::ui::viewmodels::MemoryWatchViewModel*>(vmItems.GetViewModelAt(nIndex));
+                if (vmItem != nullptr && ra::data::Memory::SizeIsFloat(vmItem->GetSize()))
+                    ra::util::String::CompactFloat(sText, nMaxChars);
+            }
+        }
+
+        return sText;
+    }
+
     bool SetText(ra::ui::ViewModelCollectionBase& vmItems, gsl::index nIndex, const std::wstring& sValue) override
     {
-        auto* vmItem = dynamic_cast<ra::ui::viewmodels::MemoryWatchViewModel*>(
-            vmItems.GetViewModelAt(nIndex));
+        auto* vmItem = dynamic_cast<ra::ui::viewmodels::MemoryWatchViewModel*>(vmItems.GetViewModelAt(nIndex));
         if (vmItem != nullptr)
         {
             std::wstring sError;

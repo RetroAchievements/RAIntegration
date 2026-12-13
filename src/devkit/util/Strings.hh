@@ -264,6 +264,12 @@ public:
     }
 
     /// <summary>
+    /// Attempts to remove insignificant points after the decimal to fit a floating point value in a buffer.
+    /// </summary>
+    /// <returns><c>true</c> if the string was compacted, <c>false</c> if more space is needed.</returns>
+    static bool CompactFloat(std::wstring& sValue, size_t nMaxLength);
+
+    /// <summary>
     /// Determines if a given character is considered whitespace.
     /// </summary>
     template<typename CharT, typename = std::enable_if_t<is_char_v<CharT>>>

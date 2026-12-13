@@ -346,5 +346,32 @@ bool String::TryParseFloat(std::wstring_view sValue, float& fValue, std::wstring
     return true;
 }
 
+bool String::CompactFloat(std::wstring& sValue, size_t nMaxLength)
+{
+    if (sValue.length() <= nMaxLength)
+        return true;
+
+    // If there's no decimal portion, bail.
+    const auto nDecimalIndex = sValue.find_first_of(L".,");
+    if (nDecimalIndex == std::wstring::npos)
+        return false;
+
+    // Don't modify the exponent
+    auto nExponentIndex = sValue.find(L'e', nDecimalIndex);
+    if (nExponentIndex == std::wstring::npos)
+        nExponentIndex = sValue.length();
+
+    // If we can't keep at least two digits after the decimal, don't compact.
+    const auto nDecimalPrecision = nExponentIndex - nDecimalIndex - 1;
+    const auto nExcess = sValue.length() - nMaxLength;
+    if (nExcess + 2 > nDecimalPrecision)
+        return false;
+
+    // NOTE: this should round, but bubbling up 9.99999999 to 10.00 is harder than just leaving it at 9.99999
+    const auto nTrimIndex = nExponentIndex - nExcess;
+    sValue.erase(nTrimIndex, nExponentIndex - nTrimIndex);
+    return true;
+}
+
 } // namespace util
 } // namespace ra

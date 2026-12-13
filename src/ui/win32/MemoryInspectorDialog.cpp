@@ -48,6 +48,41 @@ void MemoryInspectorDialog::Presenter::OnClosed() noexcept { m_pDialog.reset(); 
 
 // ------------------------------------
 
+class SearchResultValueColumnBinding : public ra::ui::win32::bindings::GridTextColumnBinding
+{
+public:
+    SearchResultValueColumnBinding(const StringModelProperty& pBoundProperty) noexcept
+        : ra::ui::win32::bindings::GridTextColumnBinding(pBoundProperty)
+    {}
+
+    std::wstring GetText(const ra::ui::ViewModelCollectionBase& vmItems, gsl::index nIndex) const override
+    {
+        std::wstring sText = GridTextColumnBinding::GetText(vmItems, nIndex);
+
+        if (m_nMaxChars > 0)
+        {
+            // If the text is too wide and it's a float, try to compact the string.
+            if (sText.length() > m_nMaxChars)
+                ra::util::String::CompactFloat(sText, m_nMaxChars);
+        }
+
+        return sText;
+    }
+
+    std::wstring GetTooltip(const ra::ui::ViewModelCollectionBase& vmItems, gsl::index nIndex) const override
+    {
+        const auto* pItem = dynamic_cast<const ra::ui::viewmodels::MemorySearchViewModel::SearchResultViewModel*>(vmItems.GetViewModelAt(nIndex));
+        Expects(pItem != nullptr);
+
+        const auto& pMemorySearchViewModel = ra::services::ServiceLocator::Get<ra::ui::viewmodels::WindowManager>().MemoryInspector.Search();
+        return pMemorySearchViewModel.GetTooltip(*pItem);
+    }
+
+    uint32_t m_nMaxChars = 0;
+};
+
+// ------------------------------------
+
 void MemoryInspectorDialog::SearchResultsGridBinding::OnLvnItemChanged(const LPNMLISTVIEW pnmListView)
 {
     GridBinding::OnLvnItemChanged(pnmListView);
@@ -82,20 +117,40 @@ void MemoryInspectorDialog::SearchResultsGridBinding::OnViewModelIntValueChanged
 
 void MemoryInspectorDialog::SearchResultsGridBinding::UpdateColumnWidths()
 {
-    int nWidth = 0;
     const auto& vmMemory = GetViewModel<MemorySearchViewModel>();
     const auto nSize = vmMemory.ResultMemSize();
     constexpr int nCharWidth = 7;
     constexpr int nPadding = 6;
+    uint32_t nMaxChars = 0;
+    int nWidth = 0;
 
     // value column
-    auto nMaxChars = (ra::data::Memory::SizeBits(nSize) + 3) / 4; // 4 bits per nibble
+    auto* pValueColumn = dynamic_cast<SearchResultValueColumnBinding*>(m_vColumns.at(1).get());
+    Expects(pValueColumn != nullptr);
+    pValueColumn->m_nMaxChars = 0;
+
     if (nSize == ra::data::Memory::Size::BitCount)
-        nMaxChars = 9;
-    else if (nMaxChars == 0)
-        nMaxChars = 16;
-    nWidth = nCharWidth * (nMaxChars + 2) + nPadding * 2;
-    m_vColumns.at(1)->SetWidth(GridColumnBinding::WidthType::Pixels, nWidth);
+    {
+        // BitCount filter outputs "N (01010101)"
+        nMaxChars = 12;
+    }
+    else if (ra::data::Memory::SizeIsFloat(nSize))
+    {
+        // Floats have variable length. Assume 10 is enough for most stuff.
+        // Setting m_nMaxChars on the column attempts to fit them better.
+        pValueColumn->m_nMaxChars = nMaxChars = 10;
+    }
+    else
+    {
+        // 4 bits per nibble; 32-bit -> 8 chars
+        nMaxChars = (ra::data::Memory::SizeBits(nSize) + 3) / 4;
+
+        if (nMaxChars == 0) // Text has no bit size; also provides a default if something new gets added.
+            nMaxChars = 16;
+    }
+
+    nWidth = nCharWidth * nMaxChars + nPadding * 2;
+    pValueColumn->SetWidth(GridColumnBinding::WidthType::Pixels, nWidth);
 
     // address column
     nWidth = ra::ui::win32::bindings::GridAddressColumnBinding::CalculateWidth();
@@ -103,26 +158,6 @@ void MemoryInspectorDialog::SearchResultsGridBinding::UpdateColumnWidths()
         nWidth += nCharWidth; // 0x1234L
     m_vColumns.at(0)->SetWidth(GridColumnBinding::WidthType::Pixels, nWidth);
 }
-
-// ------------------------------------
-
-class SearchResultValueColumnBinding : public ra::ui::win32::bindings::GridTextColumnBinding
-{
-public:
-    SearchResultValueColumnBinding(const StringModelProperty& pBoundProperty) noexcept
-        : ra::ui::win32::bindings::GridTextColumnBinding(pBoundProperty)
-    {
-    }
-
-    std::wstring GetTooltip(const ra::ui::ViewModelCollectionBase& vmItems, gsl::index nIndex) const override
-    {
-        const auto* pItem = dynamic_cast<const ra::ui::viewmodels::MemorySearchViewModel::SearchResultViewModel*>(vmItems.GetViewModelAt(nIndex));
-        Expects(pItem != nullptr);
-
-        const auto& pMemorySearchViewModel = ra::services::ServiceLocator::Get<ra::ui::viewmodels::WindowManager>().MemoryInspector.Search();
-        return pMemorySearchViewModel.GetTooltip(*pItem);
-    }
-};
 
 // ------------------------------------
 

@@ -344,6 +344,29 @@ public:
 
         assertParse(L"1.0000000000000000000000000001", 1.0f);
     }
+
+    TEST_METHOD(TestCompactFloat)
+    {
+        auto assertCompact = [](std::wstring sValue, const std::wstring& sExpected, size_t nLength)
+        {
+            const std::wstring sInput = sValue;
+            if (sExpected.length() > nLength)
+                Assert::IsFalse(String::CompactFloat(sValue, nLength), sInput.c_str());
+            else
+                Assert::IsTrue(String::CompactFloat(sValue, nLength), sInput.c_str());
+
+            Assert::AreEqual(sValue, sExpected);
+        };
+
+        assertCompact(L"0.0", L"0.0", 8);
+        assertCompact(L"-1.234567", L"-1.234567", 4); // 4 is not enough for two digits after decimal
+        assertCompact(L"-1.234567", L"-1.23", 5);
+        assertCompact(L"1234567.8", L"1234567.8", 8); // 8 is not enough for two digits after decimal
+        assertCompact(L"7.5", L"7.5", 8); // two digits after decimal aren't needed if string is short enough
+        assertCompact(L"1.3456e10", L"1.3456e10", 6); // 6 is not enough for two digits after decimal
+        assertCompact(L"1.3456e10", L"1.34e10", 7);
+        assertCompact(L"-1,234567", L"-1,23", 5); // in case locale spits out a comma instead of a period
+    }
 };
 
 

@@ -28,14 +28,17 @@ public:
         if (vmItems.GetItemValue(pInfo.nItemIndex, ra::ui::viewmodels::MemoryWatchViewModel::ReadOnlyProperty))
             return nullptr;
 
-        return ra::ui::win32::bindings::GridTextColumnBinding::CreateInPlaceEditor(hParent, pInfo);
+        m_bOpeningIPE = true; // Prevent truncation when editing
+        const auto hWnd = ra::ui::win32::bindings::GridTextColumnBinding::CreateInPlaceEditor(hParent, pInfo);
+        m_bOpeningIPE = false;
+        return hWnd;
     }
 
     std::wstring GetText(const ra::ui::ViewModelCollectionBase& vmItems, gsl::index nIndex) const override
     {
         std::wstring sText = GridTextColumnBinding::GetText(vmItems, nIndex);
 
-        if (GetWidthType() == WidthType::Pixels)
+        if (!m_bOpeningIPE && GetWidthType() == WidthType::Pixels)
         {
             // If the text is too wide and it's a float, try to compact the string.
             const auto nMaxChars = GetWidth() / 9;
@@ -65,6 +68,9 @@ public:
 
         return true;
     }
+
+private:
+    bool m_bOpeningIPE = false;
 };
 
 } // namespace bindings

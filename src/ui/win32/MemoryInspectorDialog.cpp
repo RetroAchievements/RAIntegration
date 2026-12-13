@@ -145,8 +145,10 @@ void MemoryInspectorDialog::SearchResultsGridBinding::UpdateColumnWidths()
         // 4 bits per nibble; 32-bit -> 8 chars
         nMaxChars = (ra::data::Memory::SizeBits(nSize) + 3) / 4;
 
-        if (nMaxChars == 0) // Text has no bit size; also provides a default if something new gets added.
+        if (nMaxChars == 0) // Text has no bit size. This also provides a default if something new gets added.
             nMaxChars = 16;
+        else
+            nMaxChars += 2; // "0x" prefix
     }
 
     nWidth = nCharWidth * nMaxChars + nPadding * 2;

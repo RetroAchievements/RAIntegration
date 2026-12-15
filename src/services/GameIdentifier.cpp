@@ -130,6 +130,7 @@ unsigned int GameIdentifier::IdentifyHash(const std::string& sHash)
         if (nResult == RC_OK)
         {
             bool bRetry = false;
+            int nRetries = 2;
             std::string sResponseBuffer;
 
             do
@@ -189,6 +190,10 @@ unsigned int GameIdentifier::IdentifyHash(const std::string& sHash)
 
                 if (!bRetry)
                     break;
+
+                if (nRetries == 0)
+                    break;
+                --nRetries;
 
                 pClient.Rest();
             } while (true);

@@ -273,12 +273,6 @@
     <ClCompile Include="..\src\data\context\GameContext.cpp">
       <Filter>Code</Filter>
     </ClCompile>
-    <ClCompile Include="..\src\data\context\SessionTracker.cpp">
-      <Filter>Code</Filter>
-    </ClCompile>
-    <ClCompile Include="data\context\SessionTracker_Tests.cpp">
-      <Filter>Tests\Data\Context</Filter>
-    </ClCompile>
     <ClCompile Include="data\context\EmulatorContext_Tests.cpp">
       <Filter>Tests\Data\Context</Filter>
     </ClCompile>
@@ -429,9 +423,6 @@
       <Filter>Mocks</Filter>
     </ClInclude>
     <ClInclude Include="mocks\MockServer.hh">
-      <Filter>Mocks</Filter>
-    </ClInclude>
-    <ClInclude Include="mocks\MockSessionTracker.hh">
       <Filter>Mocks</Filter>
     </ClInclude>
     <ClInclude Include="mocks\MockThreadPool.hh">

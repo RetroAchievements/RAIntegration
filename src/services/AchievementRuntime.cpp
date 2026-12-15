@@ -13,11 +13,11 @@
 #include "context\IConsoleContext.hh"
 #include "context\IEmulatorMemoryContext.hh"
 #include "context\IRcClient.hh"
+#include "context\ISessionTracker.hh"
 #include "context\UserContext.hh"
 
 #include "data\context\EmulatorContext.hh"
 #include "data\context\GameContext.hh"
-#include "data\context\SessionTracker.hh"
 
 #include "services\FrameEventQueue.hh"
 #include "services\IAudioSystem.hh"
@@ -447,7 +447,7 @@ void AchievementRuntime::LoginCallback(int nResult, const char* sErrorMessage, r
                 pUserContext.SetScore(user->score);
 
                 // load the session information
-                auto& pSessionTracker = ra::services::ServiceLocator::GetMutable<ra::data::context::SessionTracker>();
+                auto& pSessionTracker = ra::services::ServiceLocator::GetMutable<ra::context::ISessionTracker>();
                 pSessionTracker.Initialize(pUserContext.GetUsername());
 
                 // notify the client to update the RetroAchievements menu
@@ -1225,7 +1225,7 @@ static void ShowCompletionPopup(uint32_t nGameId, const std::wstring& sTitle, ui
     const auto& pUserContext = ra::services::ServiceLocator::Get<ra::context::UserContext>();
 
     const auto nPlayTimeSeconds =
-        ra::services::ServiceLocator::Get<ra::data::context::SessionTracker>().GetTotalPlaytime(pGameContext.ActiveGameId());
+        ra::services::ServiceLocator::Get<ra::context::ISessionTracker>().GetTotalPlaytime(pGameContext.ActiveGameId());
     const auto nPlayTimeMinutes = std::chrono::duration_cast<std::chrono::minutes>(nPlayTimeSeconds).count();
 
     std::unique_ptr<ra::ui::viewmodels::PopupMessageViewModel> vmMessage(new ra::ui::viewmodels::PopupMessageViewModel);

@@ -9,10 +9,10 @@
 
 #include "context\IConsoleContext.hh"
 #include "context\IEmulatorMemoryContext.hh"
+#include "context\ISessionTracker.hh"
 
 #include "data\context\EmulatorContext.hh"
 #include "data\context\GameContext.hh"
-#include "data\context\SessionTracker.hh"
 
 #include "services\IAudioSystem.hh"
 #include "services\IConfiguration.hh"
@@ -203,13 +203,13 @@ void GameIdentifier::ActivateGame(unsigned int nGameId)
         pGameContext.LoadGame(nGameId, m_sPendingHash, m_nPendingMode);
         pGameContext.SetGameHash((nGameId == m_nPendingGameId) ? m_sPendingHash : "");
 
-        ra::services::ServiceLocator::GetMutable<ra::data::context::SessionTracker>().BeginSession(nGameId);
+        ra::services::ServiceLocator::GetMutable<ra::context::ISessionTracker>().BeginSession(nGameId);
     }
     else
     {
         RA_LOG_INFO("Unloading current game");
 
-        ra::services::ServiceLocator::GetMutable<ra::data::context::SessionTracker>().EndSession();
+        ra::services::ServiceLocator::GetMutable<ra::context::ISessionTracker>().EndSession();
 
         auto& pOverlayManager = ra::services::ServiceLocator::GetMutable<ra::ui::viewmodels::OverlayManager>();
         pOverlayManager.ClearPopups();

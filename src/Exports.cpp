@@ -7,13 +7,13 @@
 
 #include "context\IConsoleContext.hh"
 #include "context\IRcClient.hh"
+#include "context\ISessionTracker.hh"
 #include "context\UserContext.hh"
 #include "context\impl\ConsoleContext.hh"
 #include "context\impl\EmulatorMemoryContext.hh"
 
 #include "data\context\EmulatorContext.hh"
 #include "data\context\GameContext.hh"
-#include "data\context\SessionTracker.hh"
 
 #include "services\AchievementRuntime.hh"
 #include "services\AchievementRuntimeExports.hh"
@@ -116,7 +116,7 @@ static void InitializeOfflineMode()
     {
         pUserContext.Initialize(sUsername, sUsername, "");
 
-        auto& pSessionTracker = ra::services::ServiceLocator::GetMutable<ra::data::context::SessionTracker>();
+        auto& pSessionTracker = ra::services::ServiceLocator::GetMutable<ra::context::ISessionTracker>();
         pSessionTracker.Initialize(sUsername);
     }
 
@@ -323,7 +323,7 @@ static void HandleLoginResponse(int nResult, const char* sErrorMessage, rc_clien
         // play the login sound
         ra::services::ServiceLocator::Get<ra::services::IAudioSystem>().PlayAudioFile(L"Overlay\\login.wav");
 
-        const auto& pSessionTracker = ra::services::ServiceLocator::Get<ra::data::context::SessionTracker>();
+        const auto& pSessionTracker = ra::services::ServiceLocator::Get<ra::context::ISessionTracker>();
         const auto* pUser = rc_client_get_user_info(pClient);
 
         // start fetching the avatar image

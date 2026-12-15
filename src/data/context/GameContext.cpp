@@ -5,9 +5,9 @@
 
 #include "context\IConsoleContext.hh"
 #include "context\IRcClient.hh"
+#include "context\ISessionTracker.hh"
 
 #include "data\context\EmulatorContext.hh"
-#include "data\context\SessionTracker.hh"
 
 #include "data\models\AchievementModel.hh"
 #include "data\models\MemoryNotesModel.hh"
@@ -497,7 +497,7 @@ void GameContext::InitializeAchievementSets(const rc_api_fetch_game_sets_respons
     if (m_nActiveGameId != nActiveGameId)
     {
         m_nActiveGameId = nActiveGameId;
-        ra::services::ServiceLocator::GetMutable<ra::data::context::SessionTracker>().BeginSession(nActiveGameId);
+        ra::services::ServiceLocator::GetMutable<ra::context::ISessionTracker>().BeginSession(nActiveGameId);
     }
 
     Assets().ClearAchievementSets();

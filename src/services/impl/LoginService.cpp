@@ -9,7 +9,6 @@
 #include "api\impl\DisconnectedServer.hh"
 
 #include "data\context\EmulatorContext.hh"
-#include "data\context\SessionTracker.hh"
 
 #include "services\AchievementRuntime.hh"
 #include "services\AchievementRuntimeExports.hh"

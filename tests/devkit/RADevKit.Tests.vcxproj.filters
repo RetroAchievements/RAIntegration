@@ -101,6 +101,9 @@
       <Filter>data</Filter>
     </ClCompile>
     <ClCompile Include="TestSuite.cpp" />
+    <ClCompile Include="context\impl\SessionTracker_Tests.cpp">
+      <Filter>context\impl</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="$(SolutionDir)\src\base.props" />
@@ -221,6 +224,9 @@
     </ClInclude>
     <ClInclude Include="testutil\RequirementAsserts.hh">
       <Filter>testutil</Filter>
+    </ClInclude>
+    <ClInclude Include="context\mocks\MockSessionTracker.hh">
+      <Filter>context\mocks</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

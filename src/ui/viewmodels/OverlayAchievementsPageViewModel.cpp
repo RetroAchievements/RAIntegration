@@ -3,10 +3,10 @@
 #include "util\Strings.hh"
 
 #include "context\IRcClient.hh"
+#include "context\ISessionTracker.hh"
 #include "context\UserContext.hh"
 
 #include "data\context\GameContext.hh"
-#include "data\context\SessionTracker.hh"
 
 #include "services\AchievementRuntime.hh"
 
@@ -249,7 +249,7 @@ void OverlayAchievementsPageViewModel::Refresh()
     }
     else
     {
-        const auto nPlayTimeSeconds = ra::services::ServiceLocator::Get<ra::data::context::SessionTracker>().GetTotalPlaytime(pGameContext.GameId());
+        const auto nPlayTimeSeconds = ra::services::ServiceLocator::Get<ra::context::ISessionTracker>().GetTotalPlaytime(pGameContext.GameId());
         const auto nPlayTimeMinutes = std::chrono::duration_cast<std::chrono::minutes>(nPlayTimeSeconds).count();
         SetTitleDetail(ra::util::String::Printf(L"%s - %dh%02dm", m_sSummary, nPlayTimeMinutes / 60, nPlayTimeMinutes % 60));
         m_fElapsed = static_cast<double>(nPlayTimeSeconds.count() % 60);
@@ -266,7 +266,7 @@ bool OverlayAchievementsPageViewModel::Update(double fElapsed)
         return bUpdated;
 
     const auto& pGameContext = ra::services::ServiceLocator::Get<ra::data::context::GameContext>();
-    const auto nPlayTimeSeconds = ra::services::ServiceLocator::Get<ra::data::context::SessionTracker>().GetTotalPlaytime(pGameContext.GameId());
+    const auto nPlayTimeSeconds = ra::services::ServiceLocator::Get<ra::context::ISessionTracker>().GetTotalPlaytime(pGameContext.GameId());
     const auto nPlayTimeMinutes = std::chrono::duration_cast<std::chrono::minutes>(nPlayTimeSeconds).count();
     SetTitleDetail(ra::util::String::Printf(L"%s - %dh%02dm", m_sSummary, nPlayTimeMinutes / 60, nPlayTimeMinutes % 60));
 

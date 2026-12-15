@@ -3,10 +3,10 @@
 #include "util\Strings.hh"
 
 #include "context\IRcClient.hh"
+#include "context\ISessionTracker.hh"
 #include "context\UserContext.hh"
 
 #include "data\context\GameContext.hh"
-#include "data\context\SessionTracker.hh"
 
 #include "services\AchievementRuntime.hh"
 #include "services\IConfiguration.hh"
@@ -32,8 +32,10 @@ void OverlayRecentGamesPageViewModel::Refresh()
     const bool bOffline = ra::services::ServiceLocator::Get<ra::services::IConfiguration>()
         .IsFeatureEnabled(ra::services::Feature::Offline);
 
-    const auto& pSessionTracker = ra::services::ServiceLocator::Get<ra::data::context::SessionTracker>();
-    for (const auto& pGameStats : pSessionTracker.SessionData())
+    std::vector<ra::context::ISessionTracker::GameStats> vGameStats;
+    const auto& pSessionTracker = ra::services::ServiceLocator::Get<ra::context::ISessionTracker>();
+    pSessionTracker.GetRecentSessionData(vGameStats, 20);
+    for (const auto& pGameStats : vGameStats)
     {
         ItemViewModel& pvmItem = m_vItems.Add();
         pvmItem.SetId(pGameStats.GameId);
@@ -58,9 +60,6 @@ void OverlayRecentGamesPageViewModel::Refresh()
             UpdateGameEntry(pvmItem, L"Loading", "", pGameStats.TotalPlayTime);
             vPendingGames.push_back(pGameStats.GameId);
         }
-
-        if (m_vItems.Count() == 20)
-            break;
     }
 
     if (!vPendingGames.empty())
@@ -162,7 +161,7 @@ void OverlayRecentGamesPageViewModel::UpdateGameEntry(unsigned int nGameId, cons
         auto* pvmItem = m_vItems.GetItemAt(nIndex);
         if (pvmItem)
         {
-            const auto& pSessionTracker = ra::services::ServiceLocator::Get<ra::data::context::SessionTracker>();
+            const auto& pSessionTracker = ra::services::ServiceLocator::Get<ra::context::ISessionTracker>();
             const auto nPlayTimeSeconds = pSessionTracker.GetTotalPlaytime(nGameId);
             UpdateGameEntry(*pvmItem, sGameName, sGameBadge, nPlayTimeSeconds);
 

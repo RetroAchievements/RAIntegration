@@ -65,6 +65,7 @@
     <ClCompile Include="context\impl\ConsoleContext_Tests.cpp" />
     <ClCompile Include="context\impl\EmulatorMemoryContext_Tests.cpp" />
     <ClCompile Include="context\impl\RcClient_Tests.cpp" />
+    <ClCompile Include="context\impl\SessionTracker_Tests.cpp" />
     <ClCompile Include="context\mocks\MockEmulatorMemoryContext.cpp" />
     <ClCompile Include="context\mocks\MockRcClient.cpp" />
     <ClCompile Include="data\DataModelBase_Tests.cpp" />
@@ -92,6 +93,7 @@
     <ClInclude Include="context\mocks\MockEmulatorMemoryContext.hh" />
     <ClInclude Include="context\mocks\MockGameContext.hh" />
     <ClInclude Include="context\mocks\MockRcClient.hh" />
+    <ClInclude Include="context\mocks\MockSessionTracker.hh" />
     <ClInclude Include="context\mocks\MockUserContext.hh" />
     <ClInclude Include="services\mocks\MockClock.hh" />
     <ClInclude Include="services\mocks\MockConfiguration.hh" />

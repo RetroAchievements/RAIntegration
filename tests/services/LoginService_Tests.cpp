@@ -4,6 +4,7 @@
 
 #include "tests\ui\UIAsserts.hh"
 #include "tests\devkit\context\mocks\MockRcClient.hh"
+#include "tests\devkit\context\mocks\MockSessionTracker.hh"
 #include "tests\devkit\context\mocks\MockUserContext.hh"
 #include "tests\devkit\services\mocks\MockConfiguration.hh"
 #include "tests\mocks\MockAchievementRuntime.hh"
@@ -11,7 +12,6 @@
 #include "tests\mocks\MockEmulatorContext.hh"
 #include "tests\mocks\MockLoginService.hh"
 #include "tests\mocks\MockServer.hh"
-#include "tests\mocks\MockSessionTracker.hh"
 #include "tests\mocks\MockWindowManager.hh"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -30,9 +30,9 @@ private:
     {
     public:
         ra::context::mocks::MockRcClient mockRcClient;
+        ra::context::mocks::MockSessionTracker mockSessionTracker;
         ra::context::mocks::MockUserContext mockUserContext;
         ra::data::context::mocks::MockEmulatorContext mockEmulatorContext;
-        ra::data::context::mocks::MockSessionTracker mockSessionTracker;
         ra::services::mocks::MockAchievementRuntime mockAchievementRuntime;
         ra::services::mocks::MockConfiguration mockConfiguration;
         ra::services::mocks::MockLoginService mockLoginService;

@@ -294,9 +294,6 @@
     <ClCompile Include="data\context\GameContext.cpp">
       <Filter>Data\Context</Filter>
     </ClCompile>
-    <ClCompile Include="data\context\SessionTracker.cpp">
-      <Filter>Data\Context</Filter>
-    </ClCompile>
     <ClCompile Include="ui\viewmodels\ProgressViewModel.cpp">
       <Filter>UI\ViewModels</Filter>
     </ClCompile>
@@ -744,9 +741,6 @@
       <Filter>Data\Context</Filter>
     </ClInclude>
     <ClInclude Include="data\context\GameContext.hh">
-      <Filter>Data\Context</Filter>
-    </ClInclude>
-    <ClInclude Include="data\context\SessionTracker.hh">
       <Filter>Data\Context</Filter>
     </ClInclude>
     <ClInclude Include="ui\viewmodels\ProgressViewModel.hh">

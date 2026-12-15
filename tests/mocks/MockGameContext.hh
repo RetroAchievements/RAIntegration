@@ -103,7 +103,7 @@ public:
                 // a note with pointer notation is expected to keep track of where each
                 // pointed-at note exists. this normally occurs in DoFrame, but for
                 // the unit tests, force the update immediately after the note is updated
-                auto* pMemoryNotes = dynamic_cast<MockMemoryNotesModel*>(Assets().FindMemoryNotes());
+                const auto* pMemoryNotes = dynamic_cast<MockMemoryNotesModel*>(Assets().FindMemoryNotes());
                 if (pMemoryNotes)
                 {
                     GSL_SUPPRESS_TYPE3

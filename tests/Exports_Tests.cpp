@@ -7,6 +7,7 @@
 #include "RA_Resource.h"
 
 #include "tests\devkit\context\mocks\MockRcClient.hh"
+#include "tests\devkit\context\mocks\MockSessionTracker.hh"
 #include "tests\devkit\context\mocks\MockUserContext.hh"
 #include "tests\devkit\services\mocks\MockClock.hh"
 #include "tests\devkit\services\mocks\MockConfiguration.hh"
@@ -22,7 +23,6 @@
 #include "tests\mocks\MockOverlayManager.hh"
 #include "tests\mocks\MockOverlayTheme.hh"
 #include "tests\mocks\MockServer.hh"
-#include "tests\mocks\MockSessionTracker.hh"
 #include "tests\mocks\MockSurface.hh"
 #include "tests\mocks\MockWindowManager.hh"
 #include "tests\ui\UIAsserts.hh"
@@ -37,10 +37,10 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 using ra::api::mocks::MockServer;
 using ra::context::mocks::MockRcClient;
+using ra::context::mocks::MockSessionTracker;
 using ra::context::mocks::MockUserContext;
 using ra::data::context::mocks::MockEmulatorContext;
 using ra::data::context::mocks::MockGameContext;
-using ra::data::context::mocks::MockSessionTracker;
 using ra::services::mocks::MockAchievementRuntime;
 using ra::services::mocks::MockAudioSystem;
 using ra::services::mocks::MockClock;

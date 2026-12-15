@@ -349,10 +349,27 @@ std::string MemoryInspectorViewModel::GetCurrentAddressMemRefChain() const
         std::unique_ptr<ra::data::models::MemoryNoteModel> pTemporaryNote;
 
         // if the memory note doesn't specify an explicit size, use the selected viewer mode size.
-        if (vChain.back().pMemoryNote->GetMemSize() >= ra::data::Memory::Size::Unknown)
+        const auto* pLastNote = vChain.back().pMemoryNote;
+        Expects(pLastNote != nullptr);
+        if (pLastNote->GetMemSize() >= ra::data::Memory::Size::Unknown) // Unknown, Array, or Text
         {
+            // the address of a nested note is the offset from its parent address
+            auto nOffset = nAddress - vChain.back().nAddress;;
+
+            const auto* pArrayNote = dynamic_cast<const ra::data::models::ArrayMemoryNoteModel*>(pLastNote);
+            if (pArrayNote != nullptr)
+            {
+                // the last note found is the containing array. add a placeholder for the offset inside the array element
+                nOffset -= vChain.back().nElementIndex * pArrayNote->GetElementSize();
+                vChain.emplace_back(nullptr, nOffset, 0);
+            }
+            else
+            {
+                nOffset += pLastNote->GetAddress();
+            }
+
             pTemporaryNote = ra::data::models::MemoryNoteModel::Parse(L"Virtual Note");
-            pTemporaryNote->SetAddress(vChain.back().pMemoryNote->GetAddress());
+            pTemporaryNote->SetAddress(nOffset);
             pTemporaryNote->SetMemSize(Viewer().GetSize());
             vChain.back().pMemoryNote = pTemporaryNote.get();
         }

@@ -131,13 +131,12 @@ bool ArrayMemoryNoteModel::GetChainTo(std::vector<MemoryNoteModel::Reference>& v
     const auto nIndex = vChain.size();
     vChain.emplace_back(this, nBaseAddress + m_nAddress + nElementIndex * m_nBytesPerElement, 0);
 
-    if (StructuredMemoryNoteModel::GetChainTo(vChain, nSearchAddress))
-    {
-        // Adjust the address back to the start of the array.
-        auto& pReference = vChain.at(nIndex);
-        pReference.nAddress = nBaseAddress + m_nAddress;
-        pReference.nElementIndex = nElementIndex;
-    }
+    StructuredMemoryNoteModel::GetChainTo(vChain, nSearchAddress);
+
+    // Adjust the address back to the start of the array and capture the index.
+    auto& pReference = vChain.at(nIndex);
+    pReference.nAddress = nBaseAddress + m_nAddress;
+    pReference.nElementIndex = nElementIndex;
 
     return true;
 }

@@ -344,18 +344,21 @@ std::string AchievementLogicSerializer::BuildMemRefChain(const std::vector<ra::d
 
         nAddress = pNote->GetAddress();
         const auto* pArrayNote = dynamic_cast<const ra::data::models::ArrayMemoryNoteModel*>(pNote);
-        if (pArrayNote)
+        while (pArrayNote != nullptr)
         {
             nAddress += vChain.at(i).nElementIndex * pArrayNote->GetElementSize();
 
             // an array note may be the leaf of the chain, in which case we should not try to consume it
-            if (i + 1 < vChain.size())
-            {
-                pNote = vChain.at(++i).pMemoryNote;
-                Expects(pNote != nullptr);
+            if (i + 1 == vChain.size())
+                break;
 
-                nAddress += pNote->GetAddress();
-            }
+            pNote = vChain.at(++i).pMemoryNote;
+            Expects(pNote != nullptr);
+
+            nAddress += pNote->GetAddress();
+
+            // continue consuming nested array notes
+            pArrayNote = dynamic_cast<const ra::data::models::ArrayMemoryNoteModel*>(pNote);
         }
 
         if (nBitmaskOffset != std::string::npos)

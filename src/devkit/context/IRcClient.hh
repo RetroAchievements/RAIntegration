@@ -57,6 +57,11 @@ public:
     virtual void SendRequest(const rc_api_request_t& pRequest, rc_api_server_response_t& pResponse, std::string& sResponseBuffer) const = 0;
 
     /// <summary>
+    /// Sleep for a short time to prevent the server from throttling us.
+    /// </summary>
+    virtual void Rest() const noexcept(false) {}
+
+    /// <summary>
     /// Extracts an error message from a response.
     /// </summary>
     static const std::wstring GetErrorMessage(int nResult, const rc_api_response_t& pResponse);

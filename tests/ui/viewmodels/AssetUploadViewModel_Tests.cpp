@@ -247,9 +247,6 @@ private:
             Assert::IsTrue(bDialogSeen);
         }
 
-    protected:
-        void Rest() const noexcept override {}
-
     private:
         ra::data::models::GameAssets m_pAssets;
     };

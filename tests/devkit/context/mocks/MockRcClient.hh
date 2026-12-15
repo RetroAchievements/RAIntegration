@@ -40,6 +40,9 @@ public:
     rc_client_achievement_info_t* MockAchievement(uint32_t nId, const char* sTitle = nullptr);
     rc_client_leaderboard_info_t* MockLeaderboard(uint32_t nId, const char* sTitle = nullptr);
 
+protected:
+    void Rest() const noexcept override {}
+
 private:
     typedef struct MockApiResponse
     {

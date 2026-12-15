@@ -11,6 +11,8 @@
 
 #include <rcheevos/src/client/rc_client_internal.h>
 
+#include <thread>
+
 namespace ra {
 namespace context {
 
@@ -262,6 +264,12 @@ void RcClient::ServerCallAsync(const rc_api_request_t* pRequest, rc_client_serve
         {
             fCallback(&pResponse, pCallbackData);
         }, pCallbackData);
+}
+
+void RcClient::Rest() const
+{
+    // Sleep for 500-1500ms so the server doesn't throttle us.
+    std::this_thread::sleep_for(std::chrono::milliseconds(rand() % 1000 + 500));
 }
 
 } // namespace impl

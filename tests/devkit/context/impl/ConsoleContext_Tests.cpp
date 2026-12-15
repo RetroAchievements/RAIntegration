@@ -153,6 +153,17 @@ public:
         Assert::AreEqual({ 0xFFFFFFFF }, context.ByteAddressFromRealAddress(0x00001234U));
     }
 
+    TEST_METHOD(TestByteAddressFromRealAddressDS)
+    {
+        ConsoleContext context(ConsoleID::DS);
+
+        Assert::AreEqual({ 0x00001234 }, context.ByteAddressFromRealAddress(0x02001234U));
+        Assert::AreEqual({ 0xFFFFFFFF }, context.ByteAddressFromRealAddress(0x0C001234U)); /* DS does not have mirroring like DSi */
+        Assert::AreEqual({ 0xFFFFFFFF }, context.ByteAddressFromRealAddress(0x00401234U)); /* DS only has 4MB, despite the map defining 16MB */
+        Assert::AreEqual({ 0xFFFFFFFF }, context.ByteAddressFromRealAddress(0x0A001234U));
+        Assert::AreEqual({ 0xFFFFFFFF }, context.ByteAddressFromRealAddress(0x00001234U));
+    }
+
     TEST_METHOD(TestByteAddressFromRealAddressDSi)
     {
         ConsoleContext context(ConsoleID::DSi);

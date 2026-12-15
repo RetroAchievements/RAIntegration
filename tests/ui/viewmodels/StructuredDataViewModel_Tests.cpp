@@ -1300,6 +1300,38 @@ public:
         Assert::AreEqual(std::wstring(L"I:0xH0004_0x 001c=48"), inspector.mockClipboard.GetText());
     }
 
+    TEST_METHOD(TestCopyDefinitionPointerInArray)
+    {
+        StructuredDataBrowserViewModelHarness inspector;
+        inspector.mockGameContext.SetGameId(1);
+        inspector.mockGameContext.NotifyActiveGameChanged(); // enable note support
+
+        std::array<uint8_t, 0x110> memory = {};
+        memory.at(0x0100) = 0x04;
+        memory.at(0x0004) = 0x08;
+        memory.at(0x0010) = 0x30;
+        memory.at(0x0014) = 0x40;
+        memory.at(0x0034) = 0x11;
+        memory.at(0x0044) = 0x33;
+        inspector.mockEmulatorContext.MockMemory(memory);
+
+        inspector.mockGameContext.Assets().FindMemoryNotes()->SetNote({0x0100U},
+            L"[32-bit pointer] Base Pointer\r\n"
+            L"+0x00: [32-bit] Pointer to Array of Node Pointers\r\n"
+            L"++0x08: [10x4 bytes] Array of Node Pointers\r\n"
+            L"++|0x00: [32-bit] Pointer to Node\r\n"
+            L"++|+0x04: [8-bit] Flag");
+        inspector.mockGameContext.Assets().FindMemoryNotes()->DoFrame();
+        inspector.SetSelectedRootAddress({0x0100U});
+
+        inspector.SetSelectedNode(0x04000000);
+
+        inspector.Fields().Items().GetItemAt(0)->SetSelected(true);
+        inspector.CopyDefinition();
+        Assert::AreEqual(std::wstring(L"I:0xX0100_I:0xX0000_I:0xX000c_0xH0004=51"),
+            inspector.mockClipboard.GetText());
+    }
+
     TEST_METHOD(TestDoFrame)
     {
         StructuredDataBrowserViewModelHarness inspector;

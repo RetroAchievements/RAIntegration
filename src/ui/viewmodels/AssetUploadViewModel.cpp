@@ -1,6 +1,5 @@
 #include "AssetUploadViewModel.hh"
 
-#include "api\UpdateRichPresence.hh"
 #include "api\UploadBadge.hh"
 
 #include "context\UserContext.hh"
@@ -521,31 +520,68 @@ void AssetUploadViewModel::UploadLeaderboard(ra::data::models::LeaderboardModel&
 
 void AssetUploadViewModel::UploadRichPresence(ra::data::models::RichPresenceModel& pRichPresence)
 {
-    std::string sErrorMessage;
+    rc_api_update_rich_presence_request_t api_params;
+    memset(&api_params, 0, sizeof(api_params));
+
+    const auto& pUserContext = ra::services::ServiceLocator::Get<ra::context::UserContext>();
+    api_params.username = pUserContext.GetUsername().c_str();
+    api_params.api_token = pUserContext.GetApiToken().c_str();
 
     const auto& pGameContext = ra::services::ServiceLocator::Get<ra::data::context::GameContext>();
+    api_params.game_id = pGameContext.ActiveGameId();
+    api_params.script = pRichPresence.GetScript().c_str();
 
-    ra::api::UpdateRichPresence::Request request;
-    request.GameId = pGameContext.ActiveGameId();
-    request.Script = pRichPresence.GetScript();
+    auto& pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>();
+    rc_api_request_t api_request;
+    auto nResult = rc_api_init_update_rich_presence_request_hosted(&api_request, &api_params, pClient.GetHost());
+    std::string sErrorMessage = rc_error_str(nResult);
 
-    const auto& response = request.Call();
-
-    // update the rich presence model
-    if (response.Succeeded())
+    if (nResult == RC_OK)
     {
-        if (pRichPresence.GetCategory() == ra::data::models::AssetCategory::Local)
-            pRichPresence.SetCategory(ra::data::models::AssetCategory::Promoted);
+        bool bRetry = false;
+        std::string sResponseBuffer;
 
-        pRichPresence.UpdateLocalCheckpoint();
-        pRichPresence.UpdateServerCheckpoint();
+        do
+        {
+            bRetry = false;
+
+            // send the API request
+            rc_api_server_response_t api_response;
+            pClient.SendRequest(api_request, api_response, sResponseBuffer);
+
+            // process the response
+            rc_api_update_rich_presence_response_t response;
+            nResult = rc_api_process_update_rich_presence_server_response(&response, &api_response);
+            if (nResult == RC_OK)
+            {
+                if (pRichPresence.GetCategory() == ra::data::models::AssetCategory::Local)
+                    pRichPresence.SetCategory(ra::data::models::AssetCategory::Promoted);
+
+                pRichPresence.UpdateLocalCheckpoint();
+                pRichPresence.UpdateServerCheckpoint();
+            }
+            else
+            {
+                bRetry = rc_client_should_retry(&api_response);
+                if (!bRetry)
+                {
+                    if (response.response.error_message)
+                        sErrorMessage = response.response.error_message;
+                    else
+                        sErrorMessage = rc_error_str(nResult);
+                }
+            }
+
+            rc_api_destroy_update_rich_presence_response(&response);
+
+            if (!bRetry)
+                break;
+
+            Rest();
+        } while (true);
     }
-    else if (response.Result == ra::api::ApiResult::Incomplete)
-    {
-        Rest();
-        UploadRichPresence(pRichPresence);
-        return;
-    }
+
+    rc_api_destroy_request(&api_request);
 
     // update the queue
     std::lock_guard<std::mutex> pLock(m_pMutex);
@@ -554,7 +590,7 @@ void AssetUploadViewModel::UploadRichPresence(ra::data::models::RichPresenceMode
         if (pScan.pAsset == &pRichPresence)
         {
             pScan.sErrorMessage = sErrorMessage;
-            pScan.nState = response.Succeeded() ? UploadState::Success : UploadState::Failed;
+            pScan.nState = (nResult == RC_OK) ? UploadState::Success : UploadState::Failed;
             break;
         }
     }

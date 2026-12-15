@@ -13,7 +13,6 @@ static ra::api::IServer& Server() noexcept
 }
 
 ResolveHash::Response ResolveHash::Request::Call() const { return Server().ResolveHash(*this); }
-UpdateRichPresence::Response UpdateRichPresence::Request::Call() const { return Server().UpdateRichPresence(*this); }
 UploadBadge::Response UploadBadge::Request::Call() const { return Server().UploadBadge(*this); }
 
 } // namespace api

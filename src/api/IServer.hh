@@ -3,7 +3,6 @@
 #pragma once
 
 #include "api/ResolveHash.hh"
-#include "api/UpdateRichPresence.hh"
 #include "api/UploadBadge.hh"
 
 namespace ra {
@@ -16,7 +15,6 @@ public:
 
     // === game functions ===
     virtual ResolveHash::Response ResolveHash(const ResolveHash::Request& request) = 0;
-    virtual UpdateRichPresence::Response UpdateRichPresence(const UpdateRichPresence::Request& request) = 0;
 
     // === other functions ===
     virtual UploadBadge::Response UploadBadge(const UploadBadge::Request& request) = 0;

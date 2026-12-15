@@ -63,11 +63,6 @@ public:
         return HandleRequest<ra::api::ResolveHash>(request);
     }
 
-    UpdateRichPresence::Response UpdateRichPresence(const UpdateRichPresence::Request& request) override
-    {
-        return HandleRequest<ra::api::UpdateRichPresence>(request);
-    }
-
     // === other functions ===
 
     UploadBadge::Response UploadBadge(const UploadBadge::Request& request) override

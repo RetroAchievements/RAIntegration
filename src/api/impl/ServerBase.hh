@@ -22,11 +22,6 @@ public:
         return UnsupportedApi<ResolveHash::Response>(ResolveHash::Name());
     }
 
-    UpdateRichPresence::Response UpdateRichPresence(const UpdateRichPresence::Request&) override
-    {
-        return UnsupportedApi<UpdateRichPresence::Response>(UpdateRichPresence::Name());
-    }
-
     // === other functions ===
 
     UploadBadge::Response UploadBadge(const UploadBadge::Request&) override

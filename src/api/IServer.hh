@@ -2,7 +2,6 @@
 #define RA_API_ISERVER_HH
 #pragma once
 
-#include "api/ResolveHash.hh"
 #include "api/UploadBadge.hh"
 
 namespace ra {
@@ -12,9 +11,6 @@ class IServer
 {
 public:
     virtual const char* Name() const noexcept = 0;
-
-    // === game functions ===
-    virtual ResolveHash::Response ResolveHash(const ResolveHash::Request& request) = 0;
 
     // === other functions ===
     virtual UploadBadge::Response UploadBadge(const UploadBadge::Request& request) = 0;

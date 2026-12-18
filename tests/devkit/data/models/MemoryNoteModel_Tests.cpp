@@ -128,9 +128,13 @@ public:
         TestNoteSize(L"can double down [8-bit]", 1U, Memory::Size::EightBit);
         TestNoteSize(L"[32-bit] double damage", 4U, Memory::Size::ThirtyTwoBit);
         TestNoteSize(L"[EU] [32-bit] double damage", 4U, Memory::Size::ThirtyTwoBit);
+        TestNoteSize(L"[32-bit BE Float] Max Health", 4U, Memory::Size::FloatBigEndian);
+        TestNoteSize(L"[32-bit Float BE] Max Health", 4U, Memory::Size::FloatBigEndian);
+        TestNoteSize(L"[32-bit BE pointer] data", 4U, Memory::Size::ThirtyTwoBitBigEndian);
 
         TestNoteSize(L"[64-bit double] Test", 8U, Memory::Size::Double32);
         TestNoteSize(L"[64-bit double BE] Test", 8U, Memory::Size::Double32BigEndian);
+        TestNoteSize(L"[64-bit BE double] Test", 8U, Memory::Size::Double32BigEndian);
         TestNoteSize(L"[double] Test", 8U, Memory::Size::Double32);
         TestNoteSize(L"[double BE] Test", 8U, Memory::Size::Double32BigEndian);
         TestNoteSize(L"[double32] Test", 4U, Memory::Size::Double32);

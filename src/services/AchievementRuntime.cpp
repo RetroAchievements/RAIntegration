@@ -672,9 +672,6 @@ void AchievementRuntime::LoadGameCallback(int nResult, const char* sErrorMessage
         pGameContext.InitializeFromAchievementRuntime(wrapper->m_mAchievementDefinitions,
                                                       wrapper->m_mLeaderboardDefinitions);
     }
-    else
-    {
-    }
 
     wrapper->DoCallback(nResult, sErrorMessage);
 

@@ -3,8 +3,6 @@
 #include "RA_BuildVer.h"
 #include "RA_Resource.h"
 
-#include "api\IServer.hh"
-
 #include "context\IConsoleContext.hh"
 #include "context\IRcClient.hh"
 #include "context\ISessionTracker.hh"
@@ -26,6 +24,7 @@
 #include "services\IFileSystem.hh"
 #include "services\ILoginService.hh"
 #include "services\Initialization.hh"
+#include "services\IThreadPool.hh"
 #include "services\PerformanceCounter.hh"
 #include "services\ServiceLocator.hh"
 #include "services\impl\LoginService.hh"

@@ -9,7 +9,6 @@
 #include "tests\mocks\MockAchievementRuntime.hh"
 #include "tests\mocks\MockGameContext.hh"
 #include "tests\mocks\MockOverlayManager.hh"
-#include "tests\mocks\MockServer.hh"
 #include "tests\mocks\MockWindowManager.hh"
 #include "tests\RA_UnitTestHelpers.h"
 
@@ -28,7 +27,6 @@ private:
     class OverlayLeaderboardsPageViewModelHarness : public OverlayLeaderboardsPageViewModel
     {
     public:
-        ra::api::mocks::MockServer mockServer;
         ra::context::mocks::MockRcClient mockRcClient;
         ra::context::mocks::MockUserContext mockUserContext;
         ra::data::context::mocks::MockGameContext mockGameContext;

@@ -22,7 +22,6 @@
 #include "tests\mocks\MockLoginService.hh"
 #include "tests\mocks\MockOverlayManager.hh"
 #include "tests\mocks\MockOverlayTheme.hh"
-#include "tests\mocks\MockServer.hh"
 #include "tests\mocks\MockSurface.hh"
 #include "tests\mocks\MockWindowManager.hh"
 #include "tests\ui\UIAsserts.hh"
@@ -35,7 +34,6 @@
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
-using ra::api::mocks::MockServer;
 using ra::context::mocks::MockRcClient;
 using ra::context::mocks::MockSessionTracker;
 using ra::context::mocks::MockUserContext;
@@ -110,7 +108,6 @@ private:
         MockConfiguration mockConfiguration;
         MockAchievementRuntime mockAchievementRuntime;
         MockAudioSystem mockAudioSystem;
-        MockServer mockServer;
         MockOverlayManager mockOverlayManager;
         MockEmulatorContext mockEmulatorContext;
         MockDesktop mockDesktop;
@@ -443,7 +440,6 @@ private:
 
     private:
         MockThreadPool mockThreadPool;
-        MockServer mockServer;
         MockUserContext mockUserContext;
     };
 

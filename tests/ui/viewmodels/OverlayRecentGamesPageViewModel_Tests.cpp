@@ -13,7 +13,6 @@
 #include "tests\mocks\MockAchievementRuntime.hh"
 #include "tests\mocks\MockGameContext.hh"
 #include "tests\mocks\MockOverlayManager.hh"
-#include "tests\mocks\MockServer.hh"
 #include "tests\RA_UnitTestHelpers.h"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -29,7 +28,6 @@ private:
     class OverlayRecentGamesPageViewModelHarness : public OverlayRecentGamesPageViewModel
     {
     public:
-        ra::api::mocks::MockServer mockServer;
         ra::context::mocks::MockRcClient mockRcClient;
         ra::context::mocks::MockSessionTracker mockSessions;
         ra::context::mocks::MockUserContext mockUserContext;

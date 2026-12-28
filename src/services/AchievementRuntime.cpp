@@ -8,8 +8,6 @@
 #include "util\MD5.hh"
 #include "util\Strings.hh"
 
-#include "api\impl\ConnectedServer.hh"
-
 #include "context\IConsoleContext.hh"
 #include "context\IEmulatorMemoryContext.hh"
 #include "context\IRcClient.hh"
@@ -456,11 +454,6 @@ void AchievementRuntime::LoginCallback(int nResult, const char* sErrorMessage, r
 
                 // update the client title-bar to include the user name
                 ra::services::ServiceLocator::GetMutable<ra::ui::viewmodels::WindowManager>().Emulator.UpdateWindowTitle();
-
-                // update the global IServer instance to the connected API
-                const auto& pConfiguration = ra::services::ServiceLocator::Get<ra::services::IConfiguration>();
-                auto serverApi = std::make_unique<ra::api::impl::ConnectedServer>(pConfiguration.GetHostUrl());
-                ra::services::ServiceLocator::Provide<ra::api::IServer>(std::move(serverApi));
             }
         }
     }

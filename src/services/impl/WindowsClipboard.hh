@@ -4,6 +4,8 @@
 
 #include "services\IClipboard.hh"
 
+#include "util\Strings.hh"
+
 namespace ra {
 namespace services {
 namespace impl {

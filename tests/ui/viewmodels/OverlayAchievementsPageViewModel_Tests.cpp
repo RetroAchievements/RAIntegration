@@ -12,7 +12,6 @@
 #include "tests\mocks\MockGameContext.hh"
 #include "tests\mocks\MockOverlayManager.hh"
 #include "tests\mocks\MockOverlayTheme.hh"
-#include "tests\mocks\MockServer.hh"
 #include "tests\mocks\MockSurface.hh"
 #include "tests\mocks\MockWindowManager.hh"
 #include "tests\data\DataAsserts.hh"
@@ -36,7 +35,6 @@ private:
     class OverlayAchievementsPageViewModelHarness : public OverlayAchievementsPageViewModel
     {
     public:
-        ra::api::mocks::MockServer mockServer;
         ra::context::mocks::MockRcClient mockRcClient;
         ra::context::mocks::MockSessionTracker mockSessionTracker;
         ra::context::mocks::MockUserContext mockUserContext;

@@ -6,8 +6,6 @@
 #include "context\IRcClient.hh"
 #include "context\UserContext.hh"
 
-#include "api\impl\DisconnectedServer.hh"
-
 #include "data\context\EmulatorContext.hh"
 
 #include "services\AchievementRuntime.hh"
@@ -76,11 +74,6 @@ void LoginService::Logout()
     RaiseClientExternalMenuChanged();
 
     ra::ui::viewmodels::MessageBoxViewModel::ShowInfoMessage(L"You are now logged out.");
-
-    // update the global IServer instance to the disconnected API
-    const auto& pConfiguration = ra::services::ServiceLocator::Get<ra::services::IConfiguration>();
-    auto serverApi = std::make_unique<ra::api::impl::DisconnectedServer>(pConfiguration.GetHostUrl());
-    ra::services::ServiceLocator::Provide<ra::api::IServer>(std::move(serverApi));
 }
 
 } // namespace impl

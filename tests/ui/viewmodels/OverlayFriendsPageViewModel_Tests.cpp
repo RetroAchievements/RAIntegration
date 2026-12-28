@@ -8,7 +8,6 @@
 #include "tests\devkit\services\mocks\MockThreadPool.hh"
 #include "tests\devkit\ui\mocks\MockImageRepository.hh"
 #include "tests\mocks\MockOverlayManager.hh"
-#include "tests\mocks\MockServer.hh"
 #include "tests\RA_UnitTestHelpers.h"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;

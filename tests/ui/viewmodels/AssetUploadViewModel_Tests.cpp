@@ -11,6 +11,8 @@
 #include "tests\devkit\context\mocks\MockEmulatorMemoryContext.hh"
 #include "tests\devkit\context\mocks\MockRcClient.hh"
 #include "tests\devkit\context\mocks\MockUserContext.hh"
+#include "tests\devkit\services\mocks\MockFileSystem.hh"
+#include "tests\devkit\services\mocks\MockHttpRequester.hh"
 #include "tests\devkit\services\mocks\MockLocalStorage.hh"
 #include "tests\devkit\services\mocks\MockThreadPool.hh"
 #include "tests\devkit\testutil\AssetAsserts.hh"
@@ -19,7 +21,6 @@
 #include "tests\mocks\MockAchievementRuntime.hh"
 #include "tests\mocks\MockDesktop.hh"
 #include "tests\mocks\MockGameContext.hh"
-#include "tests\mocks\MockServer.hh"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -47,11 +48,12 @@ private:
 
         static constexpr unsigned GameId = 22U;
 
-        ra::api::mocks::MockServer mockServer;
         ra::context::mocks::MockEmulatorMemoryContext mockEmulatorMemoryContext;
         ra::context::mocks::MockRcClient mockRcClient;
         ra::context::mocks::MockUserContext mockUserContext;
         ra::data::context::mocks::MockGameContext mockGameContext;
+        ra::services::mocks::MockFileSystem mockFileSystem;
+        ra::services::mocks::MockHttpRequester mockHttpRequester;
         ra::services::mocks::MockThreadPool mockThreadPool;
         ra::ui::mocks::MockImageRepository mockImageRepository;
         ra::ui::mocks::MockDesktop mockDesktop;
@@ -645,22 +647,37 @@ public:
     TEST_METHOD(TestSinglePromotedAchievementWithImage)
     {
         AssetUploadViewModelHarness vmUpload;
-        auto& pAchievement = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title1", L"Desc1", L"local\\12345", "0xH1234=1");
+        auto& pAchievement = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title1", L"Desc1", L"local\\12345.png", "0xH1234=1");
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement.GetChanges());
 
         vmUpload.QueueAsset(pAchievement);
         Assert::AreEqual({ 1U }, vmUpload.TaskCount());
 
+        vmUpload.mockFileSystem.MockFile(L"RACache\\Badges\\local\\12345.png", "PNG");
+
         bool bImageUploaded = false;
-        vmUpload.mockServer.HandleRequest<ra::api::UploadBadge>([&bImageUploaded]
-                (const ra::api::UploadBadge::Request& pRequest, ra::api::UploadBadge::Response& pResponse)
+        vmUpload.mockHttpRequester.SetHandler([&bImageUploaded](const ra::services::Http::Request& pRequest)
         {
             bImageUploaded = true;
-            Assert::AreEqual(std::wstring(L"RACache\\Badges\\local\\12345"), pRequest.ImageFilePath);
 
-            pResponse.BadgeId = "76543";
-            pResponse.Result = ra::api::ApiResult::Success;
-            return true;
+            Assert::AreEqual(std::string(
+                "-----------------------------41184676334\r\n"
+                "Content-Disposition: form-data; name=\"u\"\r\n"
+                "\r\n"
+                "User\r\n"
+                "-----------------------------41184676334\r\n"
+                "Content-Disposition: form-data; name=\"t\"\r\n"
+                "\r\n"
+                "APITOKEN\r\n"
+                "-----------------------------41184676334\r\n"
+                "Content-Disposition: form-data; name=\"file\"; filename=\"uploadbadgeimage.png\"\r\n"
+                "Content-Type: image/png\r\n"
+                "\r\n"
+                "PNG\r\n"
+                "-----------------------------41184676334--\r\n"), pRequest.GetPostData());
+
+            return ra::services::Http::Response(ra::services::Http::StatusCode::OK,
+                "{\"Success\":true,\"Response\":{\"BadgeIter\":\"76543\"}}");
         });
 
         vmUpload.mockRcClient.MockResponse(
@@ -682,28 +699,27 @@ public:
     TEST_METHOD(TestMultiplePromotedAchievementsWithImages)
     {
         AssetUploadViewModelHarness vmUpload;
-        auto& pAchievement1 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title1", L"Desc1", L"local\\12345", "0xH1234=1");
-        auto& pAchievement2 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title2", L"Desc2", L"local\\22222", "0xH1234=1");
+        auto& pAchievement1 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title1", L"Desc1", L"local\\12345.png", "0xH1234=1");
+        auto& pAchievement2 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title2", L"Desc2", L"local\\22222.png", "0xH1234=1");
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement1.GetChanges());
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement2.GetChanges());
+
+        vmUpload.mockFileSystem.MockFile(L"RACache\\Badges\\local\\12345.png", "PNG");
+        vmUpload.mockFileSystem.MockFile(L"RACache\\Badges\\local\\22222.png", "PNG");
 
         vmUpload.QueueAsset(pAchievement1);
         vmUpload.QueueAsset(pAchievement2);
         Assert::AreEqual({ 2U }, vmUpload.TaskCount());
 
         int nImagesUploaded = 0;
-        vmUpload.mockServer.HandleRequest<ra::api::UploadBadge>([&nImagesUploaded]
-                (const ra::api::UploadBadge::Request& pRequest, ra::api::UploadBadge::Response& pResponse)
+        vmUpload.mockHttpRequester.SetHandler([&nImagesUploaded](const ra::services::Http::Request&)
         {
             ++nImagesUploaded;
 
-            if (pRequest.ImageFilePath == L"RACache\\Badges\\local\\12345")
-                pResponse.BadgeId = "76543";
-            else
-                pResponse.BadgeId = "55555";
+            const auto nBadgeId = nImagesUploaded == 1 ? 76543 : 55555;
 
-            pResponse.Result = ra::api::ApiResult::Success;
-            return true;
+            return ra::services::Http::Response(ra::services::Http::StatusCode::OK,
+                ra::util::String::Printf("{\"Success\":true,\"Response\":{\"BadgeIter\":\"%d\"}}", nBadgeId));
         });
 
         vmUpload.mockRcClient.MockResponse(
@@ -731,31 +747,39 @@ public:
     TEST_METHOD(TestMultiplePromotedAchievementsWithImages429)
     {
         AssetUploadViewModelHarness vmUpload;
-        auto& pAchievement1 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title1", L"Desc1", L"local\\12345", "0xH1234=1");
-        auto& pAchievement2 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title2", L"Desc2", L"local\\22222", "0xH1234=1");
+        auto& pAchievement1 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title1", L"Desc1", L"local\\12345.png", "0xH1234=1");
+        auto& pAchievement2 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title2", L"Desc2", L"local\\22222.png", "0xH1234=1");
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement1.GetChanges());
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement2.GetChanges());
+
+        vmUpload.mockFileSystem.MockFile(L"RACache\\Badges\\local\\12345.png", "PNG");
+        vmUpload.mockFileSystem.MockFile(L"RACache\\Badges\\local\\22222.png", "PNG");
 
         vmUpload.QueueAsset(pAchievement1);
         vmUpload.QueueAsset(pAchievement2);
         Assert::AreEqual({ 2U }, vmUpload.TaskCount());
 
         int nImagesUploaded = 0;
-        vmUpload.mockServer.HandleRequest<ra::api::UploadBadge>([&nImagesUploaded]
-                (const ra::api::UploadBadge::Request& pRequest, ra::api::UploadBadge::Response& pResponse)
+        vmUpload.mockHttpRequester.SetHandler([&nImagesUploaded](const ra::services::Http::Request&)
         {
             ++nImagesUploaded;
 
-            if (pRequest.ImageFilePath == L"RACache\\Badges\\local\\12345")
-                pResponse.BadgeId = "76543";
-            else
-                pResponse.BadgeId = "55555";
+            switch (nImagesUploaded)
+            {
+                case 1:
+                    return ra::services::Http::Response(ra::services::Http::StatusCode::OK,
+                        "{\"Success\":true,\"Response\":{\"BadgeIter\":\"76543\"}}");
 
-            if (nImagesUploaded % 2 == 0)
-                pResponse.Result = ra::api::ApiResult::Incomplete;
-            else
-                pResponse.Result = ra::api::ApiResult::Success;
-            return true;
+                case 2:
+                    return ra::services::Http::Response(ra::services::Http::StatusCode::TooManyRequests, "");
+
+                case 3:
+                    return ra::services::Http::Response(ra::services::Http::StatusCode::OK,
+                        "{\"Success\":true,\"Response\":{\"BadgeIter\":\"55555\"}}");
+
+                default:
+                    return ra::services::Http::Response(ra::services::Http::StatusCode::NotImplemented, "");
+            }
         });
 
         vmUpload.mockRcClient.MockResponse(
@@ -783,28 +807,26 @@ public:
     TEST_METHOD(TestMultiplePromotedAchievementsWithSameImage)
     {
         AssetUploadViewModelHarness vmUpload;
-        auto& pAchievement1 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title1", L"Desc1", L"local\\12345", "0xH1234=1");
-        auto& pAchievement2 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title2", L"Desc2", L"local\\12345", "0xH1234=1");
+        auto& pAchievement1 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title1", L"Desc1", L"local\\12345.png", "0xH1234=1");
+        auto& pAchievement2 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title2", L"Desc2", L"local\\12345.png", "0xH1234=1");
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement1.GetChanges());
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement2.GetChanges());
+
+        vmUpload.mockFileSystem.MockFile(L"RACache\\Badges\\local\\12345.png", "PNG");
 
         vmUpload.QueueAsset(pAchievement1);
         vmUpload.QueueAsset(pAchievement2);
         Assert::AreEqual({ 1U }, vmUpload.TaskCount()); // single task for image upload - that will queue the two achievement tasks
 
         int nImagesUploaded = 0;
-        vmUpload.mockServer.HandleRequest<ra::api::UploadBadge>([&nImagesUploaded]
-                (const ra::api::UploadBadge::Request& pRequest, ra::api::UploadBadge::Response& pResponse)
+        vmUpload.mockHttpRequester.SetHandler([&nImagesUploaded](const ra::services::Http::Request&)
         {
             ++nImagesUploaded;
 
-            if (pRequest.ImageFilePath == L"RACache\\Badges\\local\\12345")
-                pResponse.BadgeId = "76543";
-            else
-                pResponse.BadgeId = "55555";
+            const auto nBadgeId = nImagesUploaded == 1 ? 76543 : 55555;
 
-            pResponse.Result = ra::api::ApiResult::Success;
-            return true;
+            return ra::services::Http::Response(ra::services::Http::StatusCode::OK,
+                ra::util::String::Printf("{\"Success\":true,\"Response\":{\"BadgeIter\":\"%d\"}}", nBadgeId));
         });
 
         vmUpload.mockRcClient.MockResponse(
@@ -832,23 +854,25 @@ public:
     TEST_METHOD(TestMultiplePromotedAchievementsWithFailedImages)
     {
         AssetUploadViewModelHarness vmUpload;
-        auto& pAchievement1 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title1", L"Desc1", L"local\\12345", "0xH1234=1");
-        auto& pAchievement2 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title2", L"Desc2", L"local\\22222", "0xH1234=1");
+        auto& pAchievement1 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title1", L"Desc1", L"local\\12345.png", "0xH1234=1");
+        auto& pAchievement2 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title2", L"Desc2", L"local\\22222.png", "0xH1234=1");
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement1.GetChanges());
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement2.GetChanges());
+
+        vmUpload.mockFileSystem.MockFile(L"RACache\\Badges\\local\\12345.png", "PNG");
+        vmUpload.mockFileSystem.MockFile(L"RACache\\Badges\\local\\22222.png", "PNG");
 
         vmUpload.QueueAsset(pAchievement1);
         vmUpload.QueueAsset(pAchievement2);
         Assert::AreEqual({ 2U }, vmUpload.TaskCount());
 
         int nImagesUploaded = 0;
-        vmUpload.mockServer.HandleRequest<ra::api::UploadBadge>([&nImagesUploaded]
-                (const ra::api::UploadBadge::Request&, ra::api::UploadBadge::Response& pResponse)
+        vmUpload.mockHttpRequester.SetHandler([&nImagesUploaded](const ra::services::Http::Request&)
         {
             ++nImagesUploaded;
-            pResponse.Result = ra::api::ApiResult::Error;
-            pResponse.ErrorMessage = "Unsupported image format";
-            return true;
+
+            return ra::services::Http::Response(ra::itoe<ra::services::Http::StatusCode>(422),
+                "{\"Success\":false,\"Status\":422,\"Code\":\"invalid_parameter\",\"Error\":\"Invalid file type\"}");
         });
 
         // No need to mock achievement APIs. Image fail will prevent them.
@@ -859,33 +883,34 @@ public:
 
         Assert::AreEqual(2, nImagesUploaded);
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement1.GetChanges());
-        Assert::AreEqual(std::wstring(L"local\\12345"), pAchievement1.GetBadge());
+        Assert::AreEqual(std::wstring(L"local\\12345.png"), pAchievement1.GetBadge());
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement2.GetChanges());
-        Assert::AreEqual(std::wstring(L"local\\22222"), pAchievement2.GetBadge());
+        Assert::AreEqual(std::wstring(L"local\\22222.png"), pAchievement2.GetBadge());
 
-        vmUpload.AssertFailed(0, 2, L"* Title1: Unsupported image format\n* Title2: Unsupported image format");
+        vmUpload.AssertFailed(0, 2, L"* Title1: Invalid file type\n* Title2: Invalid file type");
     }
 
     TEST_METHOD(TestMultiplePromotedAchievementsWithSameFailedImage)
     {
         AssetUploadViewModelHarness vmUpload;
-        auto& pAchievement1 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title1", L"Desc1", L"local\\12345", "0xH1234=1");
-        auto& pAchievement2 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title2", L"Desc2", L"local\\12345", "0xH1234=1");
+        auto& pAchievement1 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title1", L"Desc1", L"local\\12345.png", "0xH1234=1");
+        auto& pAchievement2 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title2", L"Desc2", L"local\\12345.png", "0xH1234=1");
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement1.GetChanges());
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement2.GetChanges());
+
+        vmUpload.mockFileSystem.MockFile(L"RACache\\Badges\\local\\12345.png", "PNG");
 
         vmUpload.QueueAsset(pAchievement1);
         vmUpload.QueueAsset(pAchievement2);
         Assert::AreEqual({ 1U }, vmUpload.TaskCount());
 
         int nImagesUploaded = 0;
-        vmUpload.mockServer.HandleRequest<ra::api::UploadBadge>([&nImagesUploaded]
-        (const ra::api::UploadBadge::Request&, ra::api::UploadBadge::Response& pResponse)
+        vmUpload.mockHttpRequester.SetHandler([&nImagesUploaded](const ra::services::Http::Request&)
         {
             ++nImagesUploaded;
-            pResponse.Result = ra::api::ApiResult::Error;
-            pResponse.ErrorMessage = "Unsupported image format";
-            return true;
+
+            return ra::services::Http::Response(ra::itoe<ra::services::Http::StatusCode>(422),
+                "{\"Success\":false,\"Status\":422,\"Code\":\"invalid_parameter\",\"Error\":\"Invalid file type\"}");
         });
 
         // No need to mock achievement APIs. Image fail will prevent them.
@@ -896,38 +921,37 @@ public:
 
         Assert::AreEqual(1, nImagesUploaded);
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement1.GetChanges());
-        Assert::AreEqual(std::wstring(L"local\\12345"), pAchievement1.GetBadge());
+        Assert::AreEqual(std::wstring(L"local\\12345.png"), pAchievement1.GetBadge());
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement2.GetChanges());
-        Assert::AreEqual(std::wstring(L"local\\12345"), pAchievement2.GetBadge());
+        Assert::AreEqual(std::wstring(L"local\\12345.png"), pAchievement2.GetBadge());
 
-        vmUpload.AssertFailed(0, 2, L"* Title1: Unsupported image format\n* Title2: Unsupported image format");
+        vmUpload.AssertFailed(0, 2, L"* Title1: Invalid file type\n* Title2: Invalid file type");
     }
 
     TEST_METHOD(TestMultiplePromotedAchievementsWithImagesOneFailed)
     {
         AssetUploadViewModelHarness vmUpload;
-        auto& pAchievement1 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title1", L"Desc1", L"local\\12345", "0xH1234=1");
-        auto& pAchievement2 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title2", L"Desc2", L"local\\22222", "0xH1234=1");
+        auto& pAchievement1 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title1", L"Desc1", L"local\\12345.png", "0xH1234=1");
+        auto& pAchievement2 = vmUpload.AddAchievement(AssetCategory::Promoted, 5, L"Title2", L"Desc2", L"local\\22222.png", "0xH1234=1");
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement1.GetChanges());
         Assert::AreEqual(AssetChanges::Unpublished, pAchievement2.GetChanges());
+
+        vmUpload.mockFileSystem.MockFile(L"RACache\\Badges\\local\\12345.png", "PNG");
+        vmUpload.mockFileSystem.MockFile(L"RACache\\Badges\\local\\22222.png", "PNG");
 
         vmUpload.QueueAsset(pAchievement1);
         vmUpload.QueueAsset(pAchievement2);
         Assert::AreEqual({ 2U }, vmUpload.TaskCount());
 
         int nImagesUploaded = 0;
-        vmUpload.mockServer.HandleRequest<ra::api::UploadBadge>([&nImagesUploaded]
-        (const ra::api::UploadBadge::Request& pRequest, ra::api::UploadBadge::Response& pResponse)
+        vmUpload.mockHttpRequester.SetHandler([&nImagesUploaded](const ra::services::Http::Request&)
         {
             ++nImagesUploaded;
 
-            if (pRequest.ImageFilePath == L"RACache\\Badges\\local\\12345")
-                pResponse.BadgeId = "76543";
-            else
-                pResponse.BadgeId = "55555";
+            const auto nBadgeId = nImagesUploaded == 1 ? 76543 : 55555;
 
-            pResponse.Result = ra::api::ApiResult::Success;
-            return true;
+            return ra::services::Http::Response(ra::services::Http::StatusCode::OK,
+                ra::util::String::Printf("{\"Success\":true,\"Response\":{\"BadgeIter\":\"%d\"}}", nBadgeId));
         });
 
         vmUpload.mockRcClient.MockResponse(

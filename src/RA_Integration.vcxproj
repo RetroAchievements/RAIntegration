@@ -76,8 +76,6 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="api\ApiCall.cpp" />
-    <ClCompile Include="api\impl\ConnectedServer.cpp" />
     <ClCompile Include="data\context\EmulatorContext.cpp" />
     <ClCompile Include="data\context\GameContext.cpp" />
     <ClCompile Include="pch.cpp">
@@ -186,12 +184,6 @@
     <ClInclude Include="..\RAInterface\RA_Consoles.h" />
     <ClInclude Include="..\RAInterface\RA_Emulators.h" />
     <ClInclude Include="..\RAInterface\RA_Interface.h" />
-    <ClInclude Include="api\ApiCall.hh" />
-    <ClInclude Include="api\impl\ConnectedServer.hh" />
-    <ClInclude Include="api\impl\DisconnectedServer.hh" />
-    <ClInclude Include="api\impl\ServerBase.hh" />
-    <ClInclude Include="api\IServer.hh" />
-    <ClInclude Include="api\UploadBadge.hh" />
     <ClInclude Include="data\context\EmulatorContext.hh" />
     <ClInclude Include="data\context\GameContext.hh" />
     <ClInclude Include="data\Types.hh" />

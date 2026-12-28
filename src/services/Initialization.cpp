@@ -1,7 +1,5 @@
 #include "Initialization.hh"
 
-#include "api\impl\DisconnectedServer.hh"
-
 #include "context\UserContext.hh"
 #include "context\impl\ConsoleContext.hh"
 #include "context\impl\DevKitContext.hh"
@@ -220,9 +218,6 @@ void Initialization::RegisterServices(EmulatorID nEmulatorId, const char* sClien
     auto pImageRepository = std::make_unique<ra::ui::drawing::gdi::ImageRepository>();
     pImageRepository->Initialize();
     ra::services::ServiceLocator::Provide<ra::ui::IImageRepository>(std::move(pImageRepository));
-
-    auto pServer = std::make_unique<ra::api::impl::DisconnectedServer>(pConfiguration->GetHostUrl());
-    ra::services::ServiceLocator::Provide<ra::api::IServer>(std::move(pServer));
 
     InitializeNotifyTargets();
 

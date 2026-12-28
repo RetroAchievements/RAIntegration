@@ -1,12 +1,14 @@
 #include "AssetUploadViewModel.hh"
 
-#include "api\UploadBadge.hh"
-
 #include "context\UserContext.hh"
 #include "context\IEmulatorMemoryContext.hh"
 #include "context\IRcClient.hh"
 
 #include "data\context\GameContext.hh"
+
+#include "services\Http.hh"
+#include "services\IFileSystem.hh"
+#include "services\IHttpRequester.hh"
 
 #include "ui\ImageReference.hh"
 #include "ui\IImageRepository.hh"
@@ -17,6 +19,7 @@
 
 #include <rcheevos/include/rc_api_runtime.h>
 #include <rcheevos/include/rc_api_editor.h>
+#include <rcheevos/src/api/rc_api_common.h>
 #include <rcheevos/src/client/rc_client_server.h>
 
 namespace ra {
@@ -195,26 +198,160 @@ void AssetUploadViewModel::OnBegin()
 
 void AssetUploadViewModel::UploadBadge(const std::wstring& sBadge)
 {
+    std::string sErrorMessage;
+    std::string sNewBadgeId;
+
+    const auto& pUserContext = ra::services::ServiceLocator::Get<ra::context::UserContext>();
     const auto& pImageRepository = ra::services::ServiceLocator::Get<ra::ui::IImageRepository>();
     const std::wstring sFilename = pImageRepository.GetFilename(ra::ui::ImageType::Badge, ra::util::String::Narrow(sBadge));
 
-    ra::api::UploadBadge::Request request;
-    request.ImageFilePath = sFilename;
-
-    ra::api::UploadBadge::Response response;
+    const auto& pFileSystem = ra::services::ServiceLocator::Get<ra::services::IFileSystem>();
+    const auto nFileSize = pFileSystem.GetFileSize(sFilename);
+    if (nFileSize < 0)
     {
-        // only allow one badge upload at a time to prevent a race condition on server that could
-        // result in non-unique image IDs being returned.
-        std::lock_guard<std::mutex> pLock(m_pMutex);
-        response = request.Call();
+        sErrorMessage = ra::util::String::Printf("Could not open %s", sFilename);
+    }
+    else if (pUserContext.GetUsername().empty())
+    {
+        sErrorMessage = rc_error_str(RC_LOGIN_REQUIRED);
+    }
+    else
+    {
+        RA_LOG_INFO("Uploading %s (%zu bytes)", sFilename, nFileSize);
+        std::string sExt = ra::util::String::Narrow(pFileSystem.GetExtension(sFilename));
+
+        auto& pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>();
+        rc_api_request_t api_request;
+        rc_api_url_build_dorequest_url(&api_request, pClient.GetHost());
+
+        // Change the url from /dorequest.php to /doupload.php.
+        // Make a copy, as the default URL isn't mutable.
+        api_request.url = rc_buffer_strcpy(&api_request.buffer, api_request.url);
+        const char* ptr = strstr(api_request.url, "/dorequest.php");
+        if (ptr != nullptr)
+        {
+            GSL_SUPPRESS_TYPE3 memcpy(const_cast<char*>(ptr), "/doupload.php", 14);
+        }
+
+        const char* sBoundary = "---------------------------41184676334";
+        std::string sPostData;
+        sPostData.reserve(gsl::narrow_cast<size_t>(nFileSize + 512));
+
+        sPostData.append("--");
+        sPostData.append(sBoundary);
+        sPostData.append("\r\n");
+        sPostData.append("Content-Disposition: form-data; name=\"u\"\r\n\r\n");
+        sPostData.append(pUserContext.GetUsername());
+        sPostData.append("\r\n");
+
+        sPostData.append("--");
+        sPostData.append(sBoundary);
+        sPostData.append("\r\n");
+        sPostData.append("Content-Disposition: form-data; name=\"t\"\r\n\r\n");
+        sPostData.append(pUserContext.GetApiToken());
+        sPostData.append("\r\n");
+
+        // hackish trick - uploadbadgeimage API expects the filename to be uploadbadgeimage.png
+        sPostData.append("--");
+        sPostData.append(sBoundary);
+        sPostData.append("\r\n");
+        sPostData.append("Content-Disposition: form-data; name=\"file\"; filename=\"");
+        sPostData.append(ra::util::String::Printf("uploadbadgeimage.%s\"\r\n", sExt));
+        sPostData.append(ra::util::String::Printf("Content-Type: image/%s\r\n\r\n", sExt));
+
+        auto pFile = pFileSystem.OpenTextFile(sFilename);
+        if (pFile != nullptr)
+        {
+            const auto nLength = sPostData.length();
+            sPostData.resize(gsl::narrow_cast<size_t>(nFileSize + nLength));
+            uint8_t* pBytes;
+            GSL_SUPPRESS_TYPE1 pBytes = reinterpret_cast<uint8_t*>(&sPostData.at(nLength));
+            pFile->GetBytes(pBytes, gsl::narrow_cast<size_t>(nFileSize));
+        }
+
+        sPostData.append("\r\n");
+        sPostData.append("--");
+        sPostData.append(sBoundary);
+        sPostData.append("--\r\n");
+
+        // Cannot use IRcClient.SendRequest here as sPostData may contain null characters
+        ra::services::Http::Request httpRequest(api_request.url);
+        httpRequest.SetContentType(ra::util::String::Printf("multipart/form-data; boundary=%s", sBoundary));
+        httpRequest.SetPostData(sPostData);
+
+        rc_api_response_t api_response;
+        memset(&api_response, 0, sizeof(api_response));
+        rc_buffer_init(&api_response.buffer);
+
+        bool bRetry;
+        do
+        {
+            bRetry = false;
+
+            RA_LOG_INFO(">> %s request: %s", "uploadbadgeimage", ra::util::String::Printf("u=%s&t=[redacted]", pUserContext.GetUsername()).c_str());
+
+            ra::services::Http::Response httpResponse;
+            {
+                // only allow one badge upload at a time to prevent a race condition on server that could
+                // result in non-unique image IDs being returned.
+                std::lock_guard<std::mutex> pLock(m_pMutex);
+                httpResponse = httpRequest.Call();
+            }
+
+            RA_LOG_INFO("<< %s %s (%d): %s", "uploadbadgeimage", "response", ra::etoi(httpResponse.StatusCode()), httpResponse.Content().c_str());
+
+            rc_api_server_response_t server_response;
+            memset(&server_response, 0, sizeof(server_response));
+            server_response.body = httpResponse.Content().c_str();
+            server_response.body_length = httpResponse.Content().length();
+            server_response.http_status_code = ra::etoi(httpResponse.StatusCode());
+
+            GSL_SUPPRESS_ES47 rc_json_field_t fields[] = {
+                RC_JSON_NEW_FIELD("Response")
+            };
+            GSL_SUPPRESS_ES47 rc_json_field_t response_fields[] = {
+                RC_JSON_NEW_FIELD("BadgeIter")
+            };
+
+            const char* sBadgeIter = nullptr;
+            const int nResult = rc_json_parse_server_response(&api_response, &server_response, fields, sizeof(fields) / sizeof(fields[0]));
+            if (nResult != RC_OK || !api_response.succeeded)
+            {
+                bRetry = rc_client_should_retry(&server_response);
+                if (!bRetry)
+                {
+                    if (api_response.error_message)
+                        sErrorMessage = api_response.error_message;
+                    else
+                        sErrorMessage = rc_error_str(nResult);
+                }
+            }
+            else if (!rc_json_get_required_object(response_fields, sizeof(response_fields)/sizeof(response_fields[0]), &api_response, &fields[0], "Response") ||
+                     !rc_json_get_required_string(&sBadgeIter, &api_response, &response_fields[0], "BadgeIter"))
+            {
+                sErrorMessage = rc_error_str(RC_MISSING_VALUE);
+            }
+            else
+            {
+                sNewBadgeId = sBadgeIter;
+            }
+
+            if (!bRetry)
+                break;
+
+            pClient.Rest();
+
+            if (GetDialogResult() != DialogResult::None)
+            {
+                sErrorMessage = "Aborted";
+                break;
+            }
+        } while (true);
+
+        rc_buffer_destroy(&api_response.buffer);
+        rc_api_destroy_request(&api_request);
     }
 
-    if (response.Result == ra::api::ApiResult::Incomplete)
-    {
-        ra::services::ServiceLocator::Get<ra::context::IRcClient>().Rest();
-        UploadBadge(sBadge);
-        return;
-    }
     std::vector<ra::data::models::AchievementModel*> vAffectedAchievements;
     {
         // if the upload succeeded, update the badge property for each associated achievement and queue the
@@ -226,15 +363,15 @@ void AssetUploadViewModel::UploadBadge(const std::wstring& sBadge)
                 auto* pQueuedAchievement = dynamic_cast<ra::data::models::AchievementModel*>(pItem.pAsset);
                 if (pQueuedAchievement && pQueuedAchievement->GetBadge() == sBadge)
                 {
-                    if (response.Succeeded())
+                    if (sErrorMessage.empty())
                     {
-                        RA_LOG_INFO("Changed badge on achievement %u to %s", pQueuedAchievement->GetID(), response.BadgeId);
-                        pQueuedAchievement->SetBadge(ra::util::String::Widen(response.BadgeId));
+                        RA_LOG_INFO("Changed badge on achievement %u to %s", pQueuedAchievement->GetID(), sNewBadgeId);
+                        pQueuedAchievement->SetBadge(ra::util::String::Widen(sNewBadgeId));
                         vAffectedAchievements.push_back(pQueuedAchievement);
                     }
                     else
                     {
-                        pItem.sErrorMessage = response.ErrorMessage;
+                        pItem.sErrorMessage = sErrorMessage;
                         pItem.nState = UploadState::Failed;
                     }
                 }
@@ -361,6 +498,12 @@ void AssetUploadViewModel::UploadAchievement(ra::data::models::AchievementModel&
                 break;
 
             pClient.Rest();
+
+            if (GetDialogResult() != DialogResult::None)
+            {
+                sErrorMessage = "Aborted";
+                break;
+            }
         } while (true);
     }
 
@@ -483,6 +626,12 @@ void AssetUploadViewModel::UploadLeaderboard(ra::data::models::LeaderboardModel&
                 break;
 
             pClient.Rest();
+
+            if (GetDialogResult() != DialogResult::None)
+            {
+                sErrorMessage = "Aborted";
+                break;
+            }
         } while (true);
     }
 
@@ -578,6 +727,12 @@ void AssetUploadViewModel::UploadRichPresence(ra::data::models::RichPresenceMode
                 break;
 
             pClient.Rest();
+
+            if (GetDialogResult() != DialogResult::None)
+            {
+                sErrorMessage = "Aborted";
+                break;
+            }
         } while (true);
     }
 
@@ -745,6 +900,12 @@ void AssetUploadViewModel::UploadMemoryNotes(ra::data::models::MemoryNotesModel&
                 break;
 
             pClient.Rest();
+
+            if (GetDialogResult() != DialogResult::None)
+            {
+                sErrorMessage = "Aborted";
+                break;
+            }
         } while (true);
     }
 

@@ -21,7 +21,6 @@
 #include "tests\mocks\MockGameContext.hh"
 #include "tests\mocks\MockLoginService.hh"
 #include "tests\mocks\MockOverlayManager.hh"
-#include "tests\mocks\MockServer.hh"
 #include "tests\mocks\MockWindowManager.hh"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -63,7 +62,6 @@ public:
         });
     }
 
-    ra::api::mocks::MockServer mockServer;
     ra::context::mocks::MockConsoleContext mockConsoleContext;
     ra::context::mocks::MockEmulatorMemoryContext mockEmulatorMemoryContext;
     ra::context::mocks::MockRcClient mockRcClient;

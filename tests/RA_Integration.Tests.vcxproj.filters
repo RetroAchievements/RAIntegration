@@ -407,9 +407,6 @@
     <ClInclude Include="mocks\MockGameContext.hh">
       <Filter>Mocks</Filter>
     </ClInclude>
-    <ClInclude Include="mocks\MockHttpRequester.hh">
-      <Filter>Mocks</Filter>
-    </ClInclude>
     <ClInclude Include="mocks\MockLocalStorage.hh">
       <Filter>Mocks</Filter>
     </ClInclude>

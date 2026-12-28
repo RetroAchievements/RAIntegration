@@ -207,7 +207,6 @@
     <ClInclude Include="mocks\MockFrameEventQueue.hh" />
     <ClInclude Include="mocks\MockGameContext.hh" />
     <ClInclude Include="mocks\MockGameIdentifier.hh" />
-    <ClInclude Include="mocks\MockHttpRequester.hh" />
     <ClInclude Include="mocks\MockLocalStorage.hh" />
     <ClInclude Include="mocks\MockLoginService.hh" />
     <ClInclude Include="mocks\MockOverlayManager.hh" />

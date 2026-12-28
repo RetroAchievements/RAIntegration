@@ -12,6 +12,7 @@
 #include "tests\devkit\context\mocks\MockRcClient.hh"
 #include "tests\devkit\context\mocks\MockUserContext.hh"
 #include "tests\devkit\services\mocks\MockFileSystem.hh"
+#include "tests\devkit\services\mocks\MockHttpRequester.hh"
 #include "tests\devkit\services\mocks\MockLocalStorage.hh"
 #include "tests\devkit\services\mocks\MockThreadPool.hh"
 #include "tests\devkit\testutil\AssetAsserts.hh"
@@ -20,7 +21,6 @@
 #include "tests\mocks\MockAchievementRuntime.hh"
 #include "tests\mocks\MockDesktop.hh"
 #include "tests\mocks\MockGameContext.hh"
-#include "tests\mocks\MockHttpRequester.hh"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -656,7 +656,7 @@ public:
         vmUpload.mockFileSystem.MockFile(L"RACache\\Badges\\local\\12345.png", "PNG");
 
         bool bImageUploaded = false;
-        vmUpload.mockHttpRequester.SetResponseHandler([&bImageUploaded](const ra::services::Http::Request& pRequest)
+        vmUpload.mockHttpRequester.SetHandler([&bImageUploaded](const ra::services::Http::Request& pRequest)
         {
             bImageUploaded = true;
 
@@ -712,7 +712,7 @@ public:
         Assert::AreEqual({ 2U }, vmUpload.TaskCount());
 
         int nImagesUploaded = 0;
-        vmUpload.mockHttpRequester.SetResponseHandler([&nImagesUploaded](const ra::services::Http::Request&)
+        vmUpload.mockHttpRequester.SetHandler([&nImagesUploaded](const ra::services::Http::Request&)
         {
             ++nImagesUploaded;
 
@@ -760,7 +760,7 @@ public:
         Assert::AreEqual({ 2U }, vmUpload.TaskCount());
 
         int nImagesUploaded = 0;
-        vmUpload.mockHttpRequester.SetResponseHandler([&nImagesUploaded](const ra::services::Http::Request&)
+        vmUpload.mockHttpRequester.SetHandler([&nImagesUploaded](const ra::services::Http::Request&)
         {
             ++nImagesUploaded;
 
@@ -819,7 +819,7 @@ public:
         Assert::AreEqual({ 1U }, vmUpload.TaskCount()); // single task for image upload - that will queue the two achievement tasks
 
         int nImagesUploaded = 0;
-        vmUpload.mockHttpRequester.SetResponseHandler([&nImagesUploaded](const ra::services::Http::Request&)
+        vmUpload.mockHttpRequester.SetHandler([&nImagesUploaded](const ra::services::Http::Request&)
         {
             ++nImagesUploaded;
 
@@ -867,7 +867,7 @@ public:
         Assert::AreEqual({ 2U }, vmUpload.TaskCount());
 
         int nImagesUploaded = 0;
-        vmUpload.mockHttpRequester.SetResponseHandler([&nImagesUploaded](const ra::services::Http::Request&)
+        vmUpload.mockHttpRequester.SetHandler([&nImagesUploaded](const ra::services::Http::Request&)
         {
             ++nImagesUploaded;
 
@@ -905,7 +905,7 @@ public:
         Assert::AreEqual({ 1U }, vmUpload.TaskCount());
 
         int nImagesUploaded = 0;
-        vmUpload.mockHttpRequester.SetResponseHandler([&nImagesUploaded](const ra::services::Http::Request&)
+        vmUpload.mockHttpRequester.SetHandler([&nImagesUploaded](const ra::services::Http::Request&)
         {
             ++nImagesUploaded;
 
@@ -944,7 +944,7 @@ public:
         Assert::AreEqual({ 2U }, vmUpload.TaskCount());
 
         int nImagesUploaded = 0;
-        vmUpload.mockHttpRequester.SetResponseHandler([&nImagesUploaded](const ra::services::Http::Request&)
+        vmUpload.mockHttpRequester.SetHandler([&nImagesUploaded](const ra::services::Http::Request&)
         {
             ++nImagesUploaded;
 

@@ -85,7 +85,6 @@
     </ClCompile>
     <ClCompile Include="Exports.cpp" />
     <ClCompile Include="RA_Core.cpp" />
-    <ClCompile Include="RA_ImageFactory.cpp" />
     <ClCompile Include="services\AchievementRuntime.cpp" />
     <ClCompile Include="services\AchievementRuntimeExports.cpp" />
     <ClCompile Include="services\FrameEventQueue.cpp" />
@@ -203,7 +202,6 @@
     <ClInclude Include="RA_BuildVer.h" />
     <ClInclude Include="RA_Core.h" />
     <ClInclude Include="RA_Defs.h" />
-    <ClInclude Include="RA_ImageFactory.h" />
     <ClInclude Include="RA_Json.h" />
     <ClInclude Include="RA_Log.h" />
     <ClInclude Include="RA_Resource.h" />

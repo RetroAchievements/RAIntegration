@@ -313,7 +313,7 @@ void AssetUploadViewModel::UploadBadge(const std::wstring& sBadge)
                 RC_JSON_NEW_FIELD("BadgeIter")
             };
 
-            const char* sBadgeIter;
+            const char* sBadgeIter = nullptr;
             const int nResult = rc_json_parse_server_response(&api_response, &server_response, fields, sizeof(fields) / sizeof(fields[0]));
             if (nResult != RC_OK || !api_response.succeeded)
             {

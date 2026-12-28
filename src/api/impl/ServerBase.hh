@@ -15,13 +15,6 @@ namespace impl {
 class ServerBase : public IServer
 {
 public:
-    // === game functions ===
-
-    ResolveHash::Response ResolveHash(const ResolveHash::Request&) override
-    {
-        return UnsupportedApi<ResolveHash::Response>(ResolveHash::Name());
-    }
-
     // === other functions ===
 
     UploadBadge::Response UploadBadge(const UploadBadge::Request&) override

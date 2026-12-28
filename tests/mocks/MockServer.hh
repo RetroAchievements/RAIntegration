@@ -56,13 +56,6 @@ public:
         });
     }
 
-    // === game functions ===
-
-    ResolveHash::Response ResolveHash(const ResolveHash::Request& request) override
-    {
-        return HandleRequest<ra::api::ResolveHash>(request);
-    }
-
     // === other functions ===
 
     UploadBadge::Response UploadBadge(const UploadBadge::Request& request) override

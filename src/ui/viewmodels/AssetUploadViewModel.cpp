@@ -211,7 +211,7 @@ void AssetUploadViewModel::UploadBadge(const std::wstring& sBadge)
 
     if (response.Result == ra::api::ApiResult::Incomplete)
     {
-        Rest();
+        ra::services::ServiceLocator::Get<ra::context::IRcClient>().Rest();
         UploadBadge(sBadge);
         return;
     }
@@ -360,7 +360,7 @@ void AssetUploadViewModel::UploadAchievement(ra::data::models::AchievementModel&
             if (!bRetry)
                 break;
 
-            Rest();
+            pClient.Rest();
         } while (true);
     }
 
@@ -482,7 +482,7 @@ void AssetUploadViewModel::UploadLeaderboard(ra::data::models::LeaderboardModel&
             if (!bRetry)
                 break;
 
-            Rest();
+            pClient.Rest();
         } while (true);
     }
 
@@ -577,7 +577,7 @@ void AssetUploadViewModel::UploadRichPresence(ra::data::models::RichPresenceMode
             if (!bRetry)
                 break;
 
-            Rest();
+            pClient.Rest();
         } while (true);
     }
 
@@ -744,7 +744,7 @@ void AssetUploadViewModel::UploadMemoryNotes(ra::data::models::MemoryNotesModel&
             if (!bRetry)
                 break;
 
-            Rest();
+            pClient.Rest();
         } while (true);
     }
 

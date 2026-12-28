@@ -5,10 +5,9 @@
 
 #include <rc_hash.h>
 
-#include "api\ResolveHash.hh"
-
 #include "context\IConsoleContext.hh"
 #include "context\IEmulatorMemoryContext.hh"
+#include "context\IRcClient.hh"
 #include "context\ISessionTracker.hh"
 
 #include "data\context\EmulatorContext.hh"
@@ -24,6 +23,9 @@
 #include "ui\viewmodels\OverlayManager.hh"
 #include "ui\viewmodels\UnknownGameViewModel.hh"
 #include "ui\viewmodels\WindowManager.hh"
+
+#include <rcheevos/include/rc_api_runtime.h>
+#include <rcheevos/src/client/rc_client_server.h>
 
 namespace ra {
 namespace services {
@@ -115,51 +117,92 @@ unsigned int GameIdentifier::IdentifyHash(const std::string& sHash)
     }
     else
     {
-        ra::api::ResolveHash::Request request;
-        request.Hash = sHash;
+        rc_api_resolve_hash_request_t api_params;
+        memset(&api_params, 0, sizeof(api_params));
 
-        const auto response = request.Call();
-        if (response.Succeeded())
+        api_params.game_hash = sHash.c_str();
+
+        auto& pClient = ra::services::ServiceLocator::Get<ra::context::IRcClient>();
+        rc_api_request_t api_request;
+        auto nResult = rc_api_init_resolve_hash_request_hosted(&api_request, &api_params, pClient.GetHost());
+        std::string sErrorMessage = rc_error_str(nResult);
+
+        if (nResult == RC_OK)
         {
-            nGameId = response.GameId;
-            if (nGameId == 0) // Unknown
+            bool bRetry = false;
+            int nRetries = 2;
+            std::string sResponseBuffer;
+
+            do
             {
-                RA_LOG_INFO("Could not identify game with hash %s", sHash);
+                bRetry = false;
 
-                auto sEstimatedGameTitle = ra::services::ServiceLocator::Get<ra::data::context::EmulatorContext>().GetGameTitle();
+                // send the API request
+                rc_api_server_response_t api_response;
+                pClient.SendRequest(api_request, api_response, sResponseBuffer);
 
-                ra::ui::viewmodels::UnknownGameViewModel vmUnknownGame;
-                vmUnknownGame.InitializeGameTitles();
-                vmUnknownGame.SetSystemName(ra::services::ServiceLocator::Get<ra::context::IConsoleContext>().Name());
-                vmUnknownGame.SetChecksum(ra::util::String::Widen(sHash));
-                vmUnknownGame.SetEstimatedGameName(ra::util::String::Widen(sEstimatedGameTitle));
-                vmUnknownGame.SetNewGameName(vmUnknownGame.GetEstimatedGameName());
-
-                if (vmUnknownGame.ShowModal() == ra::ui::DialogResult::OK)
+                // process the response
+                rc_api_resolve_hash_response_t response;
+                nResult = rc_api_process_resolve_hash_server_response(&response, &api_response);
+                if (nResult == RC_OK)
                 {
-                    nGameId = vmUnknownGame.GetSelectedGameId();
+                    nGameId = response.game_id;
+                    if (nGameId == 0) // Unknown
+                    {
+                        RA_LOG_INFO("Could not identify game with hash %s", sHash);
 
-                    if (vmUnknownGame.GetTestMode())
-                        m_nPendingMode = ra::data::context::GameContext::Mode::CompatibilityTest;
+                        auto sEstimatedGameTitle = ra::services::ServiceLocator::Get<ra::data::context::EmulatorContext>().GetGameTitle();
+
+                        ra::ui::viewmodels::UnknownGameViewModel vmUnknownGame;
+                        vmUnknownGame.InitializeGameTitles();
+                        vmUnknownGame.SetSystemName(ra::services::ServiceLocator::Get<ra::context::IConsoleContext>().Name());
+                        vmUnknownGame.SetChecksum(ra::util::String::Widen(sHash));
+                        vmUnknownGame.SetEstimatedGameName(ra::util::String::Widen(sEstimatedGameTitle));
+                        vmUnknownGame.SetNewGameName(vmUnknownGame.GetEstimatedGameName());
+
+                        if (vmUnknownGame.ShowModal() == ra::ui::DialogResult::OK)
+                        {
+                            nGameId = vmUnknownGame.GetSelectedGameId();
+
+                            if (vmUnknownGame.GetTestMode())
+                                m_nPendingMode = ra::data::context::GameContext::Mode::CompatibilityTest;
+                        }
+                    }
+                    else
+                    {
+                        RA_LOG_INFO("Successfully looked up game with ID %u", nGameId);
+                        m_mKnownHashes.insert_or_assign(sHash, nGameId);
+                    }
                 }
-            }
-            else
-            {
-                RA_LOG_INFO("Successfully looked up game with ID %u", nGameId);
-                m_mKnownHashes.insert_or_assign(sHash, nGameId);
-            }
-        }
-        else
-        {
-            std::wstring sErrorMessage = ra::util::String::Widen(response.ErrorMessage);
-            if (sErrorMessage.empty())
-            {
-                auto& pConfiguration = ra::services::ServiceLocator::Get<ra::services::IConfiguration>();
-                sErrorMessage = ra::util::String::Printf(L"Error from %s", pConfiguration.GetHostName());
-            }
+                else
+                {
+                    bRetry = rc_client_should_retry(&api_response);
+                    if (!bRetry)
+                    {
+                        if (response.response.error_message)
+                            sErrorMessage = response.response.error_message;
+                        else
+                            sErrorMessage = rc_error_str(nResult);
+                    }
+                }
 
-            ra::ui::viewmodels::MessageBoxViewModel::ShowErrorMessage(L"Could not identify game.", sErrorMessage);
+                rc_api_destroy_resolve_hash_response(&response);
+
+                if (!bRetry)
+                    break;
+
+                if (nRetries == 0)
+                    break;
+                --nRetries;
+
+                pClient.Rest();
+            } while (true);
         }
+
+        rc_api_destroy_request(&api_request);
+
+        if (nResult != RC_OK)
+            ra::ui::viewmodels::MessageBoxViewModel::ShowErrorMessage(L"Could not identify game.", ra::util::String::Widen(sErrorMessage));
     }
 
     // store the hash and game id - will be used by _RA_ActivateGame (if called)

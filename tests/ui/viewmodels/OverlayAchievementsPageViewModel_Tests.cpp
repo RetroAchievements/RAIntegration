@@ -869,7 +869,7 @@ public:
 
         // TODO: achievementwondata doesn't check for failure, it just fails on missing data.
         // Assert::AreEqual(std::wstring(L"Achievement not found"), pDetail->GetWonBy());
-        Assert::AreEqual(std::wstring(L"AchievementID not found in response"), pDetail->GetWonBy());
+        Assert::AreEqual(std::wstring(L"Achievement not found"), pDetail->GetWonBy());
         Assert::AreEqual({ 0U }, pDetail->RecentWinners.Count());
     }
 };

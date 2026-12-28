@@ -33,6 +33,7 @@ namespace tests {
 static std::array<BYTE, 16> ROM = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
 static std::array<BYTE, 16> ROM2 = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 };
 static std::string ROM_HASH = "190c4c105786a2121d85018939108a6c";
+static std::string ROM_HASH2 = "7c707694d8b716998b00f3a886cf71f9";
 static std::wstring KNOWN_HASHES_KEY = L"Hashes";
 
 class GameIdentifierHarness : public GameIdentifier
@@ -43,28 +44,15 @@ public:
     {
     }
 
-    void MockResolveHashResponse(unsigned int nGameId)
+    void MockResolveHashResponse(uint32_t nGameId, const std::string& sHash = ROM_HASH)
     {
-        mockServer.HandleRequest<ra::api::ResolveHash>(
-            [nGameId](const ra::api::ResolveHash::Request& request, ra::api::ResolveHash::Response& response)
-        {
-            Assert::AreEqual(ROM_HASH, request.Hash);
-            response.Result = ra::api::ApiResult::Success;
-            response.GameId = nGameId;
-            return true;
-        });
+        mockRcClient.MockResponse("r=gameid&m=" + sHash,
+            ra::util::String::Printf("{\"Success\":true,\"GameID\":%u}", nGameId));
     }
 
     void MockCompatibilityTest(unsigned int nGameId)
     {
-        mockServer.HandleRequest<ra::api::ResolveHash>(
-            [nGameId](const ra::api::ResolveHash::Request& request, ra::api::ResolveHash::Response& response)
-        {
-            Assert::AreEqual(ROM_HASH, request.Hash);
-            response.Result = ra::api::ApiResult::Success;
-            response.GameId = 0U;
-            return true;
-        });
+        MockResolveHashResponse(0);
 
         mockDesktop.ExpectWindow<ra::ui::viewmodels::UnknownGameViewModel>(
             [nGameId](ra::ui::viewmodels::UnknownGameViewModel& vmUnknownGame)
@@ -260,27 +248,15 @@ public:
     {
         GameIdentifierHarness identifier;
         identifier.mockLoginService.Login("User", "ApiToken");
-        identifier.MockResolveHashResponse(23U);
+        identifier.MockResolveHashResponse(23U, ROM_HASH);
+        identifier.MockResolveHashResponse(32U, ROM_HASH2);
 
         Assert::AreEqual(23U, identifier.IdentifyGame(&ROM.at(0), ROM.size()));
-
-        identifier.mockServer.HandleRequest<ra::api::ResolveHash>(
-            [](const ra::api::ResolveHash::Request&, ra::api::ResolveHash::Response& response)
-        {
-            response.Result = ra::api::ApiResult::Success;
-            response.GameId = 32U;
-            return true;
-        });
         Assert::AreEqual(32U, identifier.IdentifyGame(&ROM2.at(0), ROM2.size()));
 
-        // switching back and forth between hashes should avoid the server request
-        identifier.mockServer.HandleRequest<ra::api::ResolveHash>(
-            [](const ra::api::ResolveHash::Request&, ra::api::ResolveHash::Response& response)
-        {
-            response.Result = ra::api::ApiResult::Success;
-            response.GameId = 99U;
-            return true;
-        });
+        // Should no longer need to contact server. Can switch back and forth with local data.
+        identifier.MockResolveHashResponse(99U, ROM_HASH);
+        identifier.MockResolveHashResponse(98U, ROM_HASH2);
         Assert::AreEqual(23U, identifier.IdentifyGame(&ROM.at(0), ROM.size()));
         Assert::AreEqual(32U, identifier.IdentifyGame(&ROM2.at(0), ROM2.size()));
     }
@@ -291,13 +267,8 @@ public:
         identifier.mockEmulatorContext.MockGameTitle("TestGame");
         identifier.mockLoginService.Login("User", "ApiToken");
 
-        identifier.mockServer.HandleRequest<ra::api::ResolveHash>(
-            [](const ra::api::ResolveHash::Request&, ra::api::ResolveHash::Response& response)
-        {
-            response.Result = ra::api::ApiResult::Success;
-            response.GameId = 0U;
-            return true;
-        });
+        identifier.MockResolveHashResponse(0, ROM_HASH);
+        identifier.MockResolveHashResponse(0, ROM_HASH2);
 
         bool bDialogShown = false;
         identifier.mockDesktop.ExpectWindow<ra::ui::viewmodels::UnknownGameViewModel>(
@@ -341,13 +312,6 @@ public:
         identifier.mockEmulatorContext.MockGameTitle("TestGame");
         identifier.mockLoginService.Login("User", "ApiToken");
 
-        identifier.mockServer.HandleRequest<ra::api::ResolveHash>(
-            [](const ra::api::ResolveHash::Request&, ra::api::ResolveHash::Response& response) {
-                response.Result = ra::api::ApiResult::Success;
-                response.GameId = 0U;
-                return true;
-            });
-
         identifier.mockDesktop.ExpectWindow<ra::ui::viewmodels::MessageBoxViewModel>(
             [](ra::ui::viewmodels::MessageBoxViewModel&) {
                 // Play 'TestGame' in compatibility test mode?
@@ -365,7 +329,8 @@ public:
 
         const std::string sHash1 = "0123456789abcdef0123456789abcdef";
         const std::string sHash2 = "abcdef0123456789abcdef0123456789";
-        Assert::AreEqual(23U, identifier.IdentifyHash(sHash1));
+        identifier.MockResolveHashResponse(0, sHash1);
+        Assert::AreEqual(23U, identifier.IdentifyHash(sHash1)); // comes from dialog, not server
         Assert::IsTrue(bDialogShown);
 
         // context is not changed by calling IdentifyGame
@@ -380,6 +345,7 @@ public:
 
         // switching to second unknown disc should prompt to test compatibility
         bDialogShown = false;
+        identifier.MockResolveHashResponse(0, sHash2);
         Assert::AreEqual(23U, identifier.IdentifyHash(sHash2));
         Assert::IsTrue(bDialogShown);
         Assert::AreEqual(ra::data::context::GameContext::Mode::CompatibilityTest, identifier.mockGameContext.GetMode());
@@ -587,13 +553,7 @@ public:
         GameIdentifierHarness identifier;
         identifier.mockLoginService.Login("User", "ApiToken");
 
-        identifier.mockServer.HandleRequest<ra::api::ResolveHash>(
-            [](const ra::api::ResolveHash::Request&, ra::api::ResolveHash::Response& response)
-        {
-            response.Result = ra::api::ApiResult::Success;
-            response.GameId = 32U;
-            return true;
-        });
+        identifier.MockResolveHashResponse(32);
         Assert::AreEqual(32U, identifier.IdentifyHash(ROM_HASH));
 
         identifier.SaveKnownHashes();
@@ -610,13 +570,7 @@ public:
         const auto sFileContents = ra::util::String::Printf("%s=%u\ninvalid=0\n", ROM_HASH, 32U);
         identifier.mockLocalStorage.MockStoredData(ra::services::StorageItemType::HashMapping, KNOWN_HASHES_KEY, sFileContents);
                             
-        identifier.mockServer.HandleRequest<ra::api::ResolveHash>(
-            [](const ra::api::ResolveHash::Request&, ra::api::ResolveHash::Response& response)
-        {
-            response.Result = ra::api::ApiResult::Success;
-            response.GameId = 32U;
-            return true;
-        });
+        identifier.MockResolveHashResponse(32);
         Assert::AreEqual(32U, identifier.IdentifyHash(ROM_HASH));
 
         identifier.SaveKnownHashes();
@@ -634,13 +588,7 @@ public:
         identifier.mockLocalStorage.MockStoredData(
             ra::services::StorageItemType::HashMapping, KNOWN_HASHES_KEY, sFileContents);
 
-        identifier.mockServer.HandleRequest<ra::api::ResolveHash>(
-            [](const ra::api::ResolveHash::Request&, ra::api::ResolveHash::Response& response)
-        {
-            response.Result = ra::api::ApiResult::Success;
-            response.GameId = 35U;
-            return true;
-        });
+        identifier.MockResolveHashResponse(35);
         Assert::AreEqual(35U, identifier.IdentifyHash(ROM_HASH));
 
         identifier.SaveKnownHashes();
@@ -660,13 +608,7 @@ public:
         identifier.mockLocalStorage.MockStoredData(
             ra::services::StorageItemType::HashMapping, KNOWN_HASHES_KEY, sFileContents);
 
-        identifier.mockServer.HandleRequest<ra::api::ResolveHash>(
-            [](const ra::api::ResolveHash::Request&, ra::api::ResolveHash::Response& response)
-        {
-            response.Result = ra::api::ApiResult::Success;
-            response.GameId = 35U;
-            return true;
-        });
+        identifier.MockResolveHashResponse(35);
         Assert::AreEqual(35U, identifier.IdentifyHash(ROM_HASH));
 
         identifier.SaveKnownHashes();

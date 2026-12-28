@@ -340,6 +340,12 @@ void AssetUploadViewModel::UploadBadge(const std::wstring& sBadge)
                 break;
 
             pClient.Rest();
+
+            if (GetDialogResult() != DialogResult::None)
+            {
+                sErrorMessage = "Aborted";
+                break;
+            }
         } while (true);
 
         rc_buffer_destroy(&api_response.buffer);
@@ -492,6 +498,12 @@ void AssetUploadViewModel::UploadAchievement(ra::data::models::AchievementModel&
                 break;
 
             pClient.Rest();
+
+            if (GetDialogResult() != DialogResult::None)
+            {
+                sErrorMessage = "Aborted";
+                break;
+            }
         } while (true);
     }
 
@@ -614,6 +626,12 @@ void AssetUploadViewModel::UploadLeaderboard(ra::data::models::LeaderboardModel&
                 break;
 
             pClient.Rest();
+
+            if (GetDialogResult() != DialogResult::None)
+            {
+                sErrorMessage = "Aborted";
+                break;
+            }
         } while (true);
     }
 
@@ -709,6 +727,12 @@ void AssetUploadViewModel::UploadRichPresence(ra::data::models::RichPresenceMode
                 break;
 
             pClient.Rest();
+
+            if (GetDialogResult() != DialogResult::None)
+            {
+                sErrorMessage = "Aborted";
+                break;
+            }
         } while (true);
     }
 
@@ -876,6 +900,12 @@ void AssetUploadViewModel::UploadMemoryNotes(ra::data::models::MemoryNotesModel&
                 break;
 
             pClient.Rest();
+
+            if (GetDialogResult() != DialogResult::None)
+            {
+                sErrorMessage = "Aborted";
+                break;
+            }
         } while (true);
     }
 

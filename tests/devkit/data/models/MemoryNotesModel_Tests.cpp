@@ -265,6 +265,7 @@ public:
             { 1110, "[16-bit] Strength", "Author" },
             { 1120, "[8 byte] Exp", "Author" },
             { 1200, "[20 bytes] Items\r\nMultiline ignored", "Author" },
+            { 1208, "[8-bit] Item8", "Author" },
         }));
 
         notes.InitializeNotes(1U);
@@ -289,6 +290,7 @@ public:
         Assert::AreEqual(std::wstring(L"[8 byte] Exp [8/8]"), notes.FindNote(1127, Memory::Size::EightBit));
         Assert::AreEqual(std::wstring(L""), notes.FindNote(1128, Memory::Size::EightBit));
         Assert::AreEqual(std::wstring(L"[20 bytes] Items [1/20]"), notes.FindNote(1200, Memory::Size::EightBit));
+        Assert::AreEqual(std::wstring(L"[8-bit] Item8"), notes.FindNote(1208, Memory::Size::EightBit));
         Assert::AreEqual(std::wstring(L"[20 bytes] Items [10/20]"), notes.FindNote(1209, Memory::Size::EightBit));
         Assert::AreEqual(std::wstring(L"[20 bytes] Items [20/20]"), notes.FindNote(1219, Memory::Size::EightBit));
         Assert::AreEqual(std::wstring(L""), notes.FindNote(1300, Memory::Size::EightBit));
@@ -321,6 +323,10 @@ public:
         Assert::AreEqual(std::wstring(L"[16-bit] Strength [partial]"), notes.FindNote(1110, Memory::Size::ThirtyTwoBit));
         Assert::AreEqual(std::wstring(L"[16-bit] Strength [partial]"), notes.FindNote(1111, Memory::Size::ThirtyTwoBit));
         Assert::AreEqual(std::wstring(L""), notes.FindNote(1112, Memory::Size::ThirtyTwoBit));
+
+        // Locally deleted note should pick up the containing note
+        notes.SetNote(1208, L"");
+        Assert::AreEqual(std::wstring(L"[20 bytes] Items [9/20]"), notes.FindNote(1208, Memory::Size::EightBit));
     }
 
     TEST_METHOD(TestFindNoteContaining)

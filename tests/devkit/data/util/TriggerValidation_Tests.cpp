@@ -204,6 +204,9 @@ public:
         mockGameContext.SetNote(0x0030, L"[16-bit BE] BE Word address");
         mockGameContext.SetNote(0x0040, L"[40-bytes] array of words");
 
+        mockGameContext.SetNote(0x0014, L"[16-bit] Server note");
+        mockGameContext.MemoryNotes().SetNote(0x0014, L"");       // Locally deleted note
+
         // valid reads
         AssertValidation("0xH0008>8", L"");
         AssertValidation("0x 0010>8", L"");
@@ -226,6 +229,7 @@ public:
         AssertValidation("0xR0028=1", L"");
         AssertValidation("0xN0004=1", L"Condition 1: No memory note for address 0004");
         AssertValidation("0xK0004=1", L"Condition 1: No memory note for address 0004");
+        AssertValidation("0xN0014=1", L"Condition 1: No memory note for address 0014");
 
         // sub-note addresses
         AssertValidation("0xH0009>8", L"Condition 1: No memory note for address 0009");

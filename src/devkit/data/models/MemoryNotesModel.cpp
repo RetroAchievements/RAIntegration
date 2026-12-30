@@ -224,7 +224,7 @@ std::wstring MemoryNotesModel::FindNote(ra::data::ByteAddress nAddress, Memory::
 
     // lower_bound will return the item if it's an exact match, or the *next* item otherwise
     auto pIter = std::lower_bound(m_vMemoryNotes.begin(), m_vMemoryNotes.end(), nAddress, CompareNoteAddresses);
-    if (pIter != m_vMemoryNotes.end())
+    if (pIter != m_vMemoryNotes.end() && (*pIter)->HasNote())
     {
         const auto* pMemoryNote = pIter->get();
         Expects(pMemoryNote != nullptr);
@@ -241,7 +241,7 @@ std::wstring MemoryNotesModel::FindNote(ra::data::ByteAddress nAddress, Memory::
     }
 
     // did not match/overlap with the found item, check the item before the found item
-    if (pIter != m_vMemoryNotes.begin())
+    while (pIter != m_vMemoryNotes.begin())
     {
         --pIter;
 
@@ -368,7 +368,11 @@ const MemoryNoteModel* MemoryNotesModel::FindNote(ra::data::ByteAddress nAddress
 {
     const auto pIter = std::lower_bound(m_vMemoryNotes.begin(), m_vMemoryNotes.end(), nAddress, CompareNoteAddresses);
     if (pIter != m_vMemoryNotes.end() && (*pIter)->GetAddress() == nAddress)
-        return pIter->get();
+    {
+        // If looking for derived notes, and this note is empty (deleted), still check for derived notes.
+        if (!bIncludeDerived || (*pIter)->HasNote())
+            return pIter->get();
+    }
 
     if (m_bHasStructuredData && bIncludeDerived)
         return FindIndirectMemoryNoteInternal(nAddress).pMemoryNote;
@@ -397,7 +401,7 @@ bool MemoryNotesModel::GetChainTo(std::vector<MemoryNoteModel::Reference>& vChai
     auto pIter = std::lower_bound(m_vMemoryNotes.begin(), m_vMemoryNotes.end(), nAddress, CompareNoteAddresses);
 
     // exact match, return it
-    if (pIter != m_vMemoryNotes.end() && (*pIter)->GetAddress() == nAddress)
+    if (pIter != m_vMemoryNotes.end() && (*pIter)->GetAddress() == nAddress && (*pIter)->HasNote())
     {
         vChain.emplace_back(pIter->get(), nAddress, 0);
         return true;
@@ -406,19 +410,16 @@ bool MemoryNotesModel::GetChainTo(std::vector<MemoryNoteModel::Reference>& vChai
     // lower_bound returns the first item _after_ the search value. scan all items before
     // the found item to see if any of them contain the target address. have to scan
     // all items because a singular note may exist within a range.
-    if (pIter != m_vMemoryNotes.begin())
+    while (pIter != m_vMemoryNotes.begin())
     {
-        do
-        {
-            --pIter;
-            const auto* pMemoryNote = pIter->get();
+        --pIter;
 
-            if (pMemoryNote && pMemoryNote->GetType() != MemoryNoteType::Pointer)
-            {
-                if (pMemoryNote->GetChainTo(vChain, nAddress))
-                    return true;
-            }
-        } while (pIter != m_vMemoryNotes.begin());
+        const auto* pMemoryNote = pIter->get();
+        if (pMemoryNote && pMemoryNote->GetType() != MemoryNoteType::Pointer)
+        {
+            if (pMemoryNote->GetChainTo(vChain, nAddress))
+                return true;
+        }
     }
 
     // also check for derived memory notes

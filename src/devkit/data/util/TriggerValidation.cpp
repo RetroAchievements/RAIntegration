@@ -93,6 +93,8 @@ static const ra::data::models::MemoryNoteModel* ValidateMemoryNotesOperand(
     if (!bIsAddAddressChain)
     {
         pOperandNote = pNotes.FindNote(nAddress, false);
+        if (pOperandNote && !pOperandNote->HasNote())
+            pOperandNote = nullptr;
     }
     else if (pParentNote)
     {
@@ -107,7 +109,7 @@ static const ra::data::models::MemoryNoteModel* ValidateMemoryNotesOperand(
         {
             // No note at address. See if it's included in a larger container note.
             const auto pReference = pNotes.FindNoteContaining(nAddress);
-            if (pReference.pMemoryNote)
+            if (pReference.pMemoryNote && pReference.pMemoryNote->HasNote())
             {
                 pOperandNote = pReference.pMemoryNote;
                 nStartAddress = pReference.nAddress;

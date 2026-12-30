@@ -71,6 +71,15 @@ private:
                 Assert::Fail(ra::util::String::Printf(L"Note found for address %04X: %s", nAddress, pNote->GetNote()).c_str());
         }
 
+        void AssertDeletedNote(ra::data::ByteAddress nAddress)
+        {
+            const auto* pNote = FindNote(nAddress, false);
+            Assert::IsNotNull(pNote, ra::util::String::Printf(L"Note not found for address %04X", nAddress).c_str());
+            Ensures(pNote != nullptr);
+
+            Assert::AreEqual(std::wstring(), pNote->GetNote());
+        }
+
         void AssertNote(ra::data::ByteAddress nAddress, const std::wstring& sExpected)
         {
             const auto* pNote = FindNote(nAddress);
@@ -594,6 +603,36 @@ public:
         notes.AssertNote(4+0x1B56EU, L"Current Position", Memory::Size::Unknown, 1);
         notes.AssertNote(4+0x1B57EU, L"Total Racers", Memory::Size::Unknown, 1);
         notes.AssertNote(4+0x1B5CEU, L"Lap", Memory::Size::Unknown, 1);
+    }
+
+    TEST_METHOD(TestFindNotePointerBehindStaticNote)
+    {
+        MemoryNotesModelHarness notes;
+        const std::wstring sNote =
+            L"Bomb Timer Pointer (24-bit)\n"
+            L"+03 - Bombs Defused\n"
+            L"+04 - Bomb Timer";
+        notes.AddMemoryNote(12, "Author", sNote);
+        notes.AddMemoryNote(8, "Author", L"Override");
+        std::array<uint8_t, 32> memory{};
+        notes.mockEmulatorMemoryContext.MockMemory(memory);
+        memory.at(12) = 0x04;
+        notes.DoFrame();
+
+        notes.AssertNote(12U, sNote, Memory::Size::TwentyFourBit); // full note for pointer address
+        notes.AssertNote(4 + 3U, L"Bombs Defused", Memory::Size::Unknown, 1);
+        notes.AssertNote(4 + 4U, L"Override", Memory::Size::Unknown, 1); // explicit note at derived address is given preference
+
+        // Delete note at derived address. Indirect note should resolve.
+        notes.SetNote(8, L"");
+        notes.AssertNote(4 + 4U, L"Bomb Timer", Memory::Size::Unknown, 1);
+
+        // Calling FindNote with false should return the deleted note.
+        const auto* pNote = notes.FindNote(8, false);
+        Assert::IsNotNull(pNote);
+        Ensures(pNote != nullptr);
+        Assert::IsFalse(pNote->HasNote());
+        Assert::AreEqual(std::wstring(), pNote->GetNote());
     }
 
     TEST_METHOD(TestFindNoteSizedPointer)
@@ -1495,12 +1534,14 @@ public:
         Assert::AreEqual(AssetChanges::Unpublished, notes.GetChanges());
 
         // uncommitted deleted note still exists
-        notes.AssertNote(0x1234U, L"");
+        notes.AssertNoNote(0x1234U); // FindNote will not return the deleted note when including derived notes
+        notes.AssertDeletedNote(0x1234U);
         Assert::IsTrue(notes.IsNoteModified(0x1234U));
 
         // committed deleted note does not exist
         notes.SetServerNote(0x1234U, L"");
         notes.AssertNoNote(0x1234);
+        Assert::IsNull(notes.FindNote(0x1234U, false));
     }
 
     TEST_METHOD(TestGetNextNoteAddress)

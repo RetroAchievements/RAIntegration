@@ -368,7 +368,11 @@ const MemoryNoteModel* MemoryNotesModel::FindNote(ra::data::ByteAddress nAddress
 {
     const auto pIter = std::lower_bound(m_vMemoryNotes.begin(), m_vMemoryNotes.end(), nAddress, CompareNoteAddresses);
     if (pIter != m_vMemoryNotes.end() && (*pIter)->GetAddress() == nAddress)
-        return pIter->get();
+    {
+        // If looking for derived notes, and this note is empty (deleted), still check for derived notes.
+        if (!bIncludeDerived || (*pIter)->HasNote())
+            return pIter->get();
+    }
 
     if (m_bHasStructuredData && bIncludeDerived)
         return FindIndirectMemoryNoteInternal(nAddress).pMemoryNote;

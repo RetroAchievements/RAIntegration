@@ -613,8 +613,8 @@ void AssetUploadViewModel::UploadMemoryNotes(ra::data::models::MemoryNotesModel&
                 auto& pEntry = vEntries.emplace_back();
                 pEntry.address = ra::to_unsigned(pScan.nExtra);
 
-                const auto* pNote = pNotes.FindNote(pEntry.address);
-                if (pNote != nullptr && !pNote->GetNote().empty())
+                const auto* pNote = pNotes.FindNote(pEntry.address, false);
+                if (pNote != nullptr && pNote->HasNote())
                     vUtf8Notes[pEntry.address] = ra::util::String::Narrow(pNote->GetNote());
 
                 pScan.nState = UploadState::Uploading;
@@ -630,8 +630,8 @@ void AssetUploadViewModel::UploadMemoryNotes(ra::data::models::MemoryNotesModel&
                 auto& pEntry = vEntries.emplace_back();
                 pEntry.address = ra::to_unsigned(pScan.nExtra);
 
-                const auto* pNote = pNotes.FindNote(pEntry.address);
-                if (pNote != nullptr && !pNote->GetNote().empty())
+                const auto* pNote = pNotes.FindNote(pEntry.address, false);
+                if (pNote != nullptr && pNote->HasNote())
                     vUtf8Notes[pEntry.address] = ra::util::String::Narrow(pNote->GetNote());
 
                 pScan.nState = UploadState::Uploading;

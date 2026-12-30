@@ -145,7 +145,7 @@ void MemoryInspectorViewModel::SaveUncommittedNote()
     auto* pMemoryNotes = pGameContext.Assets().FindMemoryNotes();
     if (pMemoryNotes != nullptr)
     {
-        const auto* pNoteModel = pMemoryNotes->FindNote(m_nUncommittedNoteAddress);
+        const auto* pNoteModel = pMemoryNotes->FindNote(m_nUncommittedNoteAddress, false);
         const std::wstring pNote = pNoteModel ? pNoteModel->GetNote() : L"";
 
         if (pNote != m_sOriginalNoteValue)

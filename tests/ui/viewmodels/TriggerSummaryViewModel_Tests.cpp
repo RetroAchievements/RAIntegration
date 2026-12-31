@@ -654,6 +654,45 @@ public:
         summary.AssertClause(0, L"1-2", L"Sum of Chests from", L"changed to", L"6");
         summary.AssertClause(1, L"3-4", L"Sum of Chests from", L"changed from", L"5");
     }
+
+    TEST_METHOD(TestAddSourceSubSourceChain)
+    {
+        ra::ui::EditorTheme pTheme;
+        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
+
+        TriggerSummaryViewModelHarness summary;
+        summary.mockGameContext.SetNote({ 0x1234U }, L"[8-bit] Chests from B1");
+        summary.mockGameContext.SetNote({ 0x1235U }, L"[8-bit] Chests from B2");
+
+        summary.InitializeFrom("B:0xO1235_A:0x1234_0x1235=6");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-3", L"Sum of Chests from", L"is", L"6");
+    }
+
+    TEST_METHOD(TestSubSourceForExactIncrease)
+    {
+        ra::ui::EditorTheme pTheme;
+        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
+
+        TriggerSummaryViewModelHarness summary;
+        summary.InitializeFrom("B:d0x1234_0x1234=2");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-2", L"0x1234", L"increased by", L"2");
+    }
+
+    TEST_METHOD(TestSubSourceForExactDecrease)
+    {
+        ra::ui::EditorTheme pTheme;
+        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
+
+        TriggerSummaryViewModelHarness summary;
+        summary.InitializeFrom("B:0x1234_d0x1234=2");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-2", L"0x1234", L"decreased by", L"2");
+    }
 };
 
 } // namespace tests

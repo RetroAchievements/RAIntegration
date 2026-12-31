@@ -494,8 +494,53 @@ public:
         vmPointerFinder.AssertRow(0, L"0x0008", L"+0x04", L"001c", L"0034", L"", L""); // 1c+04=>20, 34+04=>38
         vmPointerFinder.AssertRow(1, L"", L"+0x0C", L"0044", L"0068", L"", L""); // 44+0C=>50, 68+0C=>74
         Assert::AreEqual(std::wstring(L"1"), vmPointerFinder.GetResultCountText());
+    }
 
+    TEST_METHOD(TestFindOffsetLoop)
+    {
+        PointerFinderViewModelHarness vmPointerFinder;
+        vmPointerFinder.mockGameContext.SetGameId(1U);
+        vmPointerFinder.SetSearchType(ra::services::SearchType::SixteenBitAligned);
 
+        // 0008 + 4 + 12
+        std::array<unsigned char, 256> pMemory{};
+        pMemory.at(0x08) = 0x1c; // $0008 = 001C +  4 => 0020
+        pMemory.at(0x20) = 0x50; // $0020 = 0050 +  0 => 0x50
+        pMemory.at(0x21) = 0x00;
+        pMemory.at(0x50) = 0x55; // $0050
+        pMemory.at(0x51) = 0x46;
+        pMemory.at(0x1c) = 0x30; // $001C = 0030 +  0 => 001C
+        pMemory.at(0x1d) = 0x00;
+        pMemory.at(0x30) = 0x1c; // $0030 = 001C +  0 => 0030
+        pMemory.at(0x31) = 0x00;
+        vmPointerFinder.MockMemory(pMemory);
+
+        vmPointerFinder.States().at(0).SetAddress(L"0x50");
+        vmPointerFinder.States().at(0).ToggleCapture();
+
+        pMemory.at(0x20) = 0x00; // these pointers "moved" for the new snapshot
+        pMemory.at(0x1c) = 0x00;
+        pMemory.at(0x30) = 0x00;
+
+        pMemory.at(0x08) = 0x34; // $0008 = 0034 +  4 => 0038
+        pMemory.at(0x38) = 0x74; // $0038 = 0074 +  0 => 0074
+        pMemory.at(0x39) = 0x00;
+        pMemory.at(0x74) = 0x55;
+        pMemory.at(0x75) = 0x46;
+        pMemory.at(0x34) = 0x40; // $001C = 0034 +  0 => 0040
+        pMemory.at(0x35) = 0x00;
+        pMemory.at(0x40) = 0x1c; // $0040 = 001c +  0 => 0034
+        pMemory.at(0x41) = 0x00;
+
+        vmPointerFinder.States().at(1).SetAddress(L"0x74");
+        vmPointerFinder.States().at(1).ToggleCapture();
+        vmPointerFinder.Find();
+
+        Assert::IsFalse(vmPointerFinder.mockDesktop.WasDialogShown());
+        Assert::AreEqual({ 2U }, vmPointerFinder.PotentialPointers().Count());
+        vmPointerFinder.AssertRow(0, L"0x0008", L"+0x04", L"001c", L"0034", L"", L""); // 1c+04=>20, 34+04=>38
+        vmPointerFinder.AssertRow(1, L"", L"+0x00", L"0050", L"0074", L"", L""); // 50+00=>50, 74+00=>74
+        Assert::AreEqual(std::wstring(L"1"), vmPointerFinder.GetResultCountText());
     }
 
     TEST_METHOD(TestBookmarkSelected)

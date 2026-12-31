@@ -67,21 +67,73 @@ static constexpr bool IsChangeType(TriggerClauseType nType)
 
 static bool IsSameMemoryReference(const rc_operand_t& pOperand1, const rc_operand_t& pOperand2) noexcept
 {
-    switch (pOperand1.type) {
-        case RC_OPERAND_CONST:
-            return (pOperand1.value.num == pOperand2.value.num);
-        case RC_OPERAND_FP:
-            return (pOperand1.value.dbl == pOperand2.value.dbl);
-        case RC_OPERAND_RECALL:
-            return (pOperand1.value.memref == pOperand2.value.memref);
-        default:
-            break;
+    // rc_operands_are_equal will fail if the memref access type (memory/delta/prior/bcd) differs.
+    // We want to leverage all the other logic in rc_operands_are_equal, so if we're comparing
+    // different types of memory accesses, clone the operand and sync the memref access so we
+    // call still call rc_operands_are_equal.
+    if (pOperand1.type == pOperand2.type)
+        return rc_operands_are_equal(&pOperand1, &pOperand2);
+
+    if (rc_operand_type_is_memref(pOperand1.type) && rc_operand_type_is_memref(pOperand2.type))
+    {
+        rc_operand_t pOperand3;
+        memcpy(&pOperand3, &pOperand2, sizeof(pOperand3));
+        pOperand3.type = pOperand1.type;
+        return rc_operands_are_equal(&pOperand1, &pOperand3);
     }
 
-    if (pOperand1.size != pOperand2.size)
-        return false;
+    return false;
+}
 
-    return (pOperand1.value.memref == pOperand2.value.memref);
+static void GetWords(const std::wstring_view svReference, std::vector<std::wstring_view>& vWords)
+{
+    size_t nStart, nEnd;
+
+    nStart = 0;
+    for (; nStart < svReference.length(); ++nStart)
+    {
+        const wchar_t c = svReference.at(nStart);
+        if (!ra::util::String::IsAlNum(c))
+            continue;
+
+        nEnd = nStart + 1;
+        if (nEnd == svReference.length())
+            break;
+
+        for (; nEnd < svReference.length(); ++nEnd)
+        {
+            const wchar_t c2 = svReference.at(nEnd);
+            if (!ra::util::String::IsAlNum(c2))
+                break;
+        }
+
+        const auto svWord = svReference.substr(nStart, nEnd - nStart);
+        vWords.push_back(svWord);
+
+        nStart = nEnd;
+    }
+}
+
+static void MergeReferences(TriggerSummaryViewModel::TriggerClauseViewModel& pClause1, const TriggerSummaryViewModel::TriggerClauseViewModel& pClause2)
+{
+    std::wstring sMerged;
+    std::vector<std::wstring_view> vWords1, vWords2;
+    GetWords(pClause1.GetReference(), vWords1);
+    GetWords(pClause2.GetReference(), vWords2);
+
+    for (const auto svWord : vWords1)
+    {
+        if (std::find(vWords2.begin(), vWords2.end(), svWord) != vWords2.end())
+        {
+            if (!sMerged.empty())
+                sMerged.push_back(' ');
+
+            sMerged.append(svWord);
+        }
+    }
+
+    if (!sMerged.empty())
+        pClause1.SetReference(sMerged);
 }
 
 static void ParseRanges(std::vector<std::pair<uint32_t, uint32_t>>& vRanges, const std::wstring& sIndices)
@@ -585,20 +637,26 @@ bool TriggerSummaryViewModel::HandlePreviousType(TriggerSummaryViewModel::Trigge
     {
         case RC_CONDITION_OR_NEXT:
         case RC_CONDITION_AND_NEXT:
+        case RC_CONDITION_ADD_SOURCE:
+        case RC_CONDITION_SUB_SOURCE:
             break;
+
         default:
             return false;
     }
 
+    TriggerClauseViewModel* pPreviousClause = nullptr;
+    gsl::index nClauseIndex = -1;
     for (gsl::index nIndex = vClauses.Count() - 1; nIndex > 0; --nIndex)
     {
         if (vClauses.GetItemAt(nIndex) == &pClause)
         {
+            nClauseIndex = nIndex;
             if (nIndex > 0)
             {
-                auto* pClause2 = vClauses.GetItemAt(nIndex - 1);
-                Expects(pClause2 != nullptr);
-                if (MergeRange(*pClause2, pClause, nIndex, nPreviousType))
+                pPreviousClause = vClauses.GetItemAt(nIndex - 1);
+                Expects(pPreviousClause != nullptr);
+                if (MergeRange(*pPreviousClause, pClause, nIndex, nPreviousType))
                     return true;
 
                 --nIndex;
@@ -625,6 +683,24 @@ bool TriggerSummaryViewModel::HandlePreviousType(TriggerSummaryViewModel::Trigge
         case RC_CONDITION_AND_NEXT:
             pClause.SetIndices(L"AND");
             break;
+
+        case RC_CONDITION_ADD_SOURCE:
+        case RC_CONDITION_SUB_SOURCE:
+            if (pPreviousClause)
+            {
+                // Merge into pClause. Discard pPreviousClause.
+                MergeReferences(pClause, *pPreviousClause);
+                if (!ra::util::String::StartsWith(pClause.GetReference(), L"Sum of "))
+                    pClause.SetReference(L"Sum of " + pClause.GetReference());
+
+                pClause.SetIndices(pPreviousClause->GetIndices()); // Already merged above.
+                vClauses.RemoveAt(nClauseIndex - 1);
+
+                // Return false so caller will try to merge comparison with delta.
+                return false;
+            }
+            break;
+
         default:
             break;
     }
@@ -869,8 +945,10 @@ void TriggerSummaryViewModel::InitializeFrom(const rc_condset_t& pCondSet)
         // handle hit targets
         HandleTally(pClause, *pCondition);
 
-        // handle previous type
-        if (!HandlePreviousType(pClause, nPreviousType, m_vClauses))
+        // Handle previous type will merge some combining clauses.
+        // If it doesn't and the clause is not a combining clause, check for logical merges.
+        if (!HandlePreviousType(pClause, nPreviousType, m_vClauses) &&
+            !rc_condition_is_combining(pClause.pCondition))
         {
             // attempt to merge any other conditions comparing the same address (i.e. A>4 && A<6 => A between 4 and 6)
             if (rc_operand_is_memref(&pCondition->operand1))

@@ -608,6 +608,52 @@ public:
         summary.AssertHeader(5, L"--- FAILING WHEN ---");
         summary.AssertClause(6, L"4", L"0x4567", L"is", L"4");
     }
+
+    TEST_METHOD(TestAddSourceChain)
+    {
+        ra::ui::EditorTheme pTheme;
+        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
+
+        TriggerSummaryViewModelHarness summary;
+        summary.mockGameContext.SetNote({ 0x1234U }, L"[8-bit BCD] Score (XX00)");
+        summary.mockGameContext.SetNote({ 0x1235U }, L"[8-bit BCD] Score (00XX)");
+
+        summary.InitializeFrom("A:b0x1234*100_b0x1235=200");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-2", L"Sum of Score", L"is", L"200");
+    }
+
+    TEST_METHOD(TestAddSourceChainChangedTo)
+    {
+        ra::ui::EditorTheme pTheme;
+        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
+
+        TriggerSummaryViewModelHarness summary;
+        summary.mockGameContext.SetNote({ 0x1234U }, L"[8-bit] Chests from B1");
+        summary.mockGameContext.SetNote({ 0x1235U }, L"[8-bit] Chests from B2");
+
+        summary.InitializeFrom("A:0xK1234_0xK1235=6_A:d0xK1234_d0xK1235!=6");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-4", L"Sum of Chests from", L"changed to", L"6");
+    }
+
+    TEST_METHOD(TestAddSourceChainIncreasedTo)
+    {
+        ra::ui::EditorTheme pTheme;
+        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
+
+        TriggerSummaryViewModelHarness summary;
+        summary.mockGameContext.SetNote({ 0x1234U }, L"[8-bit] Chests from B1");
+        summary.mockGameContext.SetNote({ 0x1235U }, L"[8-bit] Chests from B2");
+
+        summary.InitializeFrom("A:0xK1234_0xK1235=6_A:d0xK1234_d0xK1235=5");
+
+        Assert::AreEqual({ 2U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-2", L"Sum of Chests from", L"changed to", L"6");
+        summary.AssertClause(1, L"3-4", L"Sum of Chests from", L"changed from", L"5");
+    }
 };
 
 } // namespace tests

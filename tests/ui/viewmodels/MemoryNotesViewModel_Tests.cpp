@@ -1,6 +1,5 @@
 #include "CppUnitTest.h"
 
-#include "ui\EditorTheme.hh"
 #include "ui\viewmodels\MemoryNotesViewModel.hh"
 #include "ui\viewmodels\MessageBoxViewModel.hh"
 
@@ -16,6 +15,7 @@
 #include "tests\devkit\services\mocks\MockThreadPool.hh"
 #include "tests\devkit\testutil\MemoryAsserts.hh" // VCIC-Excluded: Provides ToString<Memory::Size> for Assert
 #include "tests\mocks\MockDesktop.hh"
+#include "tests\mocks\MockEditorTheme.hh"
 #include "tests\mocks\MockGameContext.hh"
 #include "tests\mocks\MockServer.hh"
 #include "tests\mocks\MockWindowManager.hh"
@@ -45,11 +45,8 @@ private:
         ra::services::mocks::MockLogger mockLogger;
         ra::services::mocks::MockThreadPool mockThreadPool;
         ra::ui::mocks::MockDesktop mockDesktop;
+        ra::ui::mocks::MockEditorTheme mockEditorTheme;
         ra::ui::viewmodels::mocks::MockWindowManager mockWindowManager;
-
-        ra::ui::EditorTheme editorTheme;
-
-        MemoryNotesViewModelHarness() noexcept : m_themeOverride(&editorTheme) {}
 
         void PopulateNotes()
         {
@@ -84,9 +81,6 @@ private:
                 memory.at(i) = i;
             mockEmulatorMemoryContext.MockMemory(memory);
         }
-
-    private:
-        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> m_themeOverride;
     };
 
     void AssertRow(MemoryNotesViewModelHarness& notes, gsl::index nRow, ra::data::ByteAddress nAddress,

@@ -5,9 +5,8 @@
 #include "tests\devkit\context\mocks\MockConsoleContext.hh"
 #include "tests\devkit\context\mocks\MockEmulatorMemoryContext.hh"
 #include "tests\devkit\context\mocks\MockUserContext.hh"
+#include "tests\mocks\MockEditorTheme.hh"
 #include "tests\mocks\MockGameContext.hh"
-
-#include "ui\EditorTheme.hh"
 
 #include <rcheevos\src\runtime\rc_trigger.h>
 
@@ -27,6 +26,7 @@ private:
         ra::context::mocks::MockEmulatorMemoryContext mockEmulatorMemoryContext;
         ra::context::mocks::MockUserContext mockUserContext;
         ra::data::context::mocks::MockGameContext mockGameContext;
+        ra::ui::mocks::MockEditorTheme mockEditorTheme;
 
         using TriggerSummaryViewModel::InitializeFrom;
 
@@ -116,9 +116,6 @@ public:
 
     TEST_METHOD(TestOnceWithSameAddress)
     {
-        ra::ui::EditorTheme pTheme;
-        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
-
         TriggerSummaryViewModelHarness summary;
         summary.InitializeFrom("0xH1234=5_0xH2345=6.1._0xH2345=7");
 
@@ -490,9 +487,6 @@ public:
 
     TEST_METHOD(TestAddHeadersSimple)
     {
-        ra::ui::EditorTheme pTheme;
-        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
-
         TriggerSummaryViewModelHarness summary;
         summary.InitializeFrom("0xH1234=5_0xH2345!=0");
         summary.AddHeaders();
@@ -505,9 +499,6 @@ public:
 
     TEST_METHOD(TestAddHeadersSimpleWithDelta)
     {
-        ra::ui::EditorTheme pTheme;
-        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
-
         TriggerSummaryViewModelHarness summary;
         summary.InitializeFrom("0xH1234=5_0xH2345>d0xH2345");
         summary.AddHeaders();
@@ -521,9 +512,6 @@ public:
 
     TEST_METHOD(TestAddHeadersHitTargetWithReset)
     {
-        ra::ui::EditorTheme pTheme;
-        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
-
         TriggerSummaryViewModelHarness summary;
         summary.InitializeFrom("0xH1234=5_0xH2345=6.1._R:0x3456=8.3.");
         summary.AddHeaders();
@@ -539,9 +527,6 @@ public:
 
     TEST_METHOD(TestAddHeadersMultipleHitTargetsWithReset)
     {
-        ra::ui::EditorTheme pTheme;
-        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
-
         TriggerSummaryViewModelHarness summary;
         summary.InitializeFrom("0xH1234=5_0xH2345=6.1._R:0x3456=8.3._0xH4567=4.1.");
         summary.AddHeaders();
@@ -558,9 +543,6 @@ public:
 
     TEST_METHOD(TestAddHeadersHitTargetWithResetOnce)
     {
-        ra::ui::EditorTheme pTheme;
-        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
-
         TriggerSummaryViewModelHarness summary;
         summary.InitializeFrom("0xH1234=5_0xH2345=6.3._R:0x3456=8.1._R:0x4567!=d0x4567.2.");
         summary.AddHeaders();
@@ -576,9 +558,6 @@ public:
 
     TEST_METHOD(TestAddHeadersStartingWhenAndNextWithHitTarget)
     {
-        ra::ui::EditorTheme pTheme;
-        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
-
         TriggerSummaryViewModelHarness summary;
         summary.InitializeFrom("0xH1234=5_N:0xH2345=6_0x3456=8.3.");
         summary.AddHeaders();
@@ -592,9 +571,6 @@ public:
 
     TEST_METHOD(TestAddHeadersAssumeHitTargetGreaterThanOneIsTriggerWhenSingleHitTargetsExist)
     {
-        ra::ui::EditorTheme pTheme;
-        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
-
         TriggerSummaryViewModelHarness summary;
         summary.InitializeFrom("0xH1234=5_0xH2345=6.1._0x3456=8.3._R:0x4567=4");
         summary.AddHeaders();
@@ -607,6 +583,138 @@ public:
         summary.AssertClause(4, L"2", L"0x2345", L"is", L"6");
         summary.AssertHeader(5, L"--- FAILING WHEN ---");
         summary.AssertClause(6, L"4", L"0x4567", L"is", L"4");
+    }
+
+    TEST_METHOD(TestAddSourceChain)
+    {
+        TriggerSummaryViewModelHarness summary;
+        summary.mockGameContext.SetNote({ 0x1234U }, L"[8-bit BCD] Player 1's Score (XX00)");
+        summary.mockGameContext.SetNote({ 0x1235U }, L"[8-bit BCD] Player 1's Score (00XX)");
+
+        summary.InitializeFrom("A:b0x1234*100_b0x1235=200");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-2", L"Sum of Player 1's Score", L"is", L"200");
+    }
+
+    TEST_METHOD(TestAddSourceConstant)
+    {
+        TriggerSummaryViewModelHarness summary;
+        summary.InitializeFrom("A:9_0x1234=17");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-2", L"Sum of 0x1234", L"is", L"17");
+    }
+
+    TEST_METHOD(TestAddSourceInnerConstant)
+    {
+        TriggerSummaryViewModelHarness summary;
+        summary.InitializeFrom("A:0x1235_A:9_0x1234=17");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-3", L"Sum of 0x1234", L"is", L"17");
+    }
+
+    TEST_METHOD(TestAddSourceChainChangedTo)
+    {
+        TriggerSummaryViewModelHarness summary;
+        summary.mockGameContext.SetNote({ 0x1234U }, L"[8-bit] Chests from B1");
+        summary.mockGameContext.SetNote({ 0x1235U }, L"[8-bit] Chests from B2");
+
+        summary.InitializeFrom("A:0xK1234_0xK1235=6_A:d0xK1234_d0xK1235!=6");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-4", L"Sum of Chests from", L"changed to", L"6");
+    }
+
+    TEST_METHOD(TestAddSourceChainIncreasedTo)
+    {
+        TriggerSummaryViewModelHarness summary;
+        summary.mockGameContext.SetNote({ 0x1234U }, L"[8-bit] Chests from B1 X");
+        summary.mockGameContext.SetNote({ 0x1235U }, L"[8-bit] Chests from B2 X");
+
+        summary.InitializeFrom("A:0xK1234_0xK1235=6_A:d0xK1234_d0xK1235=5");
+
+        Assert::AreEqual({ 2U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-2", L"Sum of Chests from X", L"changed to", L"6");
+        summary.AssertClause(1, L"3-4", L"Sum of Chests from X", L"changed from", L"5");
+    }
+
+    TEST_METHOD(TestAddSourceSubSourceChain)
+    {
+        TriggerSummaryViewModelHarness summary;
+        summary.mockGameContext.SetNote({ 0x1234U }, L"[8-bit] Chests from B1");
+        summary.mockGameContext.SetNote({ 0x1235U }, L"[8-bit] Chests from B2");
+
+        summary.InitializeFrom("B:0xO1235_A:0x1234_0x1235=6");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-3", L"Sum of Chests from", L"is", L"6");
+    }
+
+    TEST_METHOD(TestSubSourceForExactIncrease)
+    {
+        TriggerSummaryViewModelHarness summary;
+        summary.InitializeFrom("B:d0x1234_0x1234=2");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-2", L"0x1234", L"increased by", L"2");
+    }
+
+    TEST_METHOD(TestSubSourceForExactIncreaseWithFrameCount)
+    {
+        TriggerSummaryViewModelHarness summary;
+        summary.InitializeFrom("B:d0x1234_0x1234=2.3.");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-2", L"0x1234", L"increased by", L"2", L"3 times");
+    }
+
+    TEST_METHOD(TestSubSourceForMinimumIncrease)
+    {
+        TriggerSummaryViewModelHarness summary;
+        summary.InitializeFrom("B:d0x1234_0x1234>2");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-2", L"0x1234", L"increased by more than", L"2");
+    }
+
+    TEST_METHOD(TestSubSourceForExactDecrease)
+    {
+        TriggerSummaryViewModelHarness summary;
+        summary.InitializeFrom("B:0x1234_d0x1234=2");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-2", L"0x1234", L"decreased by", L"2");
+    }
+
+    TEST_METHOD(TestSubSourceInnerConstant)
+    {
+        TriggerSummaryViewModelHarness summary;
+        summary.InitializeFrom("B:0x1235_A:9_0x1234=17");
+
+        Assert::AreEqual({ 1U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-3", L"Sum of 0x1234", L"is", L"17");
+    }
+
+    TEST_METHOD(TestOrNextAddSourceChain)
+    {
+        TriggerSummaryViewModelHarness summary;
+        summary.InitializeFrom("O:0xH1234=6_A:0xH1235_0xH1236=10");
+
+        Assert::AreEqual({ 2U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-3", L"0x1234", L"is", L"6");
+        summary.AssertClause(1, L"OR", L"Sum of 0x1236", L"is", L"10");
+    }
+
+    TEST_METHOD(TestOrNextSubSourceForMinimumIncrease)
+    {
+        TriggerSummaryViewModelHarness summary;
+        summary.InitializeFrom("O:0xH1234=6_B:d0x1235_0x1235>=2");
+
+        Assert::AreEqual({ 2U }, summary.Clauses().Count());
+        summary.AssertClause(0, L"1-3", L"0x1234", L"is", L"6");
+        summary.AssertClause(1, L"OR", L"0x1235", L"increased by at least", L"2");
     }
 };
 

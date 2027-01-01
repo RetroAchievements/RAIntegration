@@ -7,9 +7,6 @@
 #include "ui\viewmodels\FileDialogViewModel.hh"
 #include "ui\viewmodels\MessageBoxViewModel.hh"
 
-#include "tests\RA_UnitTestHelpers.h"
-#include "tests\data\DataAsserts.hh"
-
 #include "tests\devkit\context\mocks\MockDevKitContext.hh"
 #include "tests\devkit\context\mocks\MockEmulatorMemoryContext.hh"
 #include "tests\devkit\context\mocks\MockRcClient.hh"
@@ -20,16 +17,17 @@
 #include "tests\devkit\services\mocks\MockLocalStorage.hh"
 #include "tests\devkit\services\mocks\MockLogger.hh"
 #include "tests\devkit\services\mocks\MockThreadPool.hh"
-#include "tests\devkit\testutil\AchievementAsserts.hh"
-#include "tests\devkit\testutil\AssetAsserts.hh"
-#include "tests\devkit\testutil\LeaderboardAsserts.hh"
-#include "tests\devkit\testutil\MemoryAsserts.hh"
-#include "tests\devkit\testutil\RequirementAsserts.hh"
-#include "tests\devkit\testutil\ValueAsserts.hh"
+#include "tests\devkit\testutil\AchievementAsserts.hh" // VCIC-Excluded: Provides ToString<AchievementType> for Assert
+#include "tests\devkit\testutil\AssetAsserts.hh"       // VCIC-Excluded: Provides ToString<AssetCategory> for Assert
+#include "tests\devkit\testutil\LeaderboardAsserts.hh" // VCIC-Excluded: Provides ToString<LeaderboardPart> for Assert
+#include "tests\devkit\testutil\MemoryAsserts.hh"      // VCIC-Excluded: Provides ToString<Memory::Size> for Assert
+#include "tests\devkit\testutil\RequirementAsserts.hh" // VCIC-Excluded: Provides ToString<Requirement::Type> for Assert
+#include "tests\devkit\testutil\ValueAsserts.hh"       // VCIC-Excluded: Provides ToString<Value::Format> for Assert
 #include "tests\devkit\ui\mocks\MockImageRepository.hh"
 #include "tests\mocks\MockAchievementRuntime.hh"
 #include "tests\mocks\MockClipboard.hh"
 #include "tests\mocks\MockDesktop.hh"
+#include "tests\mocks\MockEditorTheme.hh"
 #include "tests\mocks\MockEmulatorContext.hh"
 #include "tests\mocks\MockGameContext.hh"
 #include "tests\mocks\MockOverlayManager.hh"
@@ -63,7 +61,6 @@ private:
     {
     public:
         AssetEditorViewModelHarness() noexcept
-            : m_pMockThemeOverride(&mockTheme)
         {
             // DoFrame tests expect the dialog to be visible
             GSL_SUPPRESS_F6 SetIsVisible(true);
@@ -95,9 +92,9 @@ private:
         ra::data::context::mocks::MockEmulatorContext mockEmulatorContext;
         ra::data::context::mocks::MockGameContext mockGameContext;
         ra::ui::mocks::MockDesktop mockDesktop;
+        ra::ui::mocks::MockEditorTheme mockTheme;
         ra::ui::mocks::MockImageRepository mockImageRepository;
         ra::ui::viewmodels::mocks::MockOverlayManager mockOverlayManager;
-        ra::ui::EditorTheme mockTheme;
 
         const std::wstring& GetWaitingLabel() const
         {
@@ -121,8 +118,6 @@ private:
         }
 
     private:
-        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> m_pMockThemeOverride;
-
         class TriggerVersionBinding : public ui::BindingBase
         {
         public:

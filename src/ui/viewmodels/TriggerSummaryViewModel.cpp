@@ -95,17 +95,26 @@ static void GetWords(const std::wstring_view svReference, std::vector<std::wstri
             continue;
 
         auto nEnd = nStart + 1;
-        if (nEnd == svReference.length())
+        if (nEnd > svReference.length())
             break;
 
-        do
+        for (; nEnd < svReference.length(); ++nEnd)
         {
             const wchar_t c2 = svReference.at(nEnd);
             if (!ra::util::String::IsAlNum(c2))
-                break;
+            {
+                // If it's an apostrophe followed by a letter, it's a contraction - allow it through.
+                // Otherwise, break on any non-alphanumeric character.
+                if (c2 != '\'' || nEnd + 1 == svReference.length())
+                    break;
 
-            ++nEnd;
-        } while (nEnd < svReference.length());
+                const wchar_t c3 = svReference.at(nEnd + 1);
+                if (!ra::util::String::IsAlpha(c3))
+                    break;
+
+                ++nEnd;
+            }
+        }
 
         const auto svWord = svReference.substr(nStart, nEnd - nStart);
         vWords.push_back(svWord);
@@ -213,6 +222,23 @@ static void MergeIndices(TriggerSummaryViewModel::TriggerClauseViewModel& pClaus
     }
 
     pClause1.SetIndices(sNewIndices);
+}
+
+static void MergeAddSourceIndices(TriggerSummaryViewModel::TriggerClauseViewModel& pIndexClause,
+    const TriggerSummaryViewModel::TriggerClauseViewModel& pPreviousClause,
+    TriggerSummaryViewModel::TriggerClauseViewModel& pClause)
+{
+    if (&pIndexClause == &pPreviousClause)
+    {
+        // pPreviousClause is about to get removed, merge indices into pClause.
+        MergeIndices(pClause, pIndexClause);
+    }
+    else
+    {
+        // AndNext/OrNext chain. Merge indices into pIndexClause and copy AND/OR to pClause.
+        MergeIndices(pIndexClause, pClause);
+        pClause.SetIndices(pPreviousClause.GetIndices());
+    }
 }
 
 bool TriggerSummaryViewModel::MergeClauses(TriggerSummaryViewModel::TriggerClauseViewModel& pClause,
@@ -646,8 +672,9 @@ bool TriggerSummaryViewModel::HandlePreviousType(TriggerSummaryViewModel::Trigge
             return false;
     }
 
-    // Find the previous clause.
+    // Find the clause containing the index range.
     TriggerClauseViewModel* pPreviousClause = nullptr;
+    TriggerClauseViewModel* pIndexClause = nullptr;
     gsl::index nClauseIndex = -1;
     for (gsl::index nIndex = vClauses.Count() - 1; nIndex > 0; --nIndex)
     {
@@ -661,9 +688,22 @@ bool TriggerSummaryViewModel::HandlePreviousType(TriggerSummaryViewModel::Trigge
             if (MergeRange(*pPreviousClause, pClause, nIndex, nPreviousType))
                 return true;
 
+            // AndNext and OrNext put AND and OR into the index field, so find the first element of the chain that actually has indices.
+            pIndexClause = pPreviousClause;
+            for (--nIndex; nIndex >= 0; --nIndex)
+            {
+                auto* pParentClause = vClauses.GetItemAt(nIndex);
+                if (pParentClause && !rc_condition_is_combining(pParentClause->pCondition))
+                    break;
+
+                pIndexClause = pParentClause;
+            }
             break;
         }
     }
+
+    if (!pPreviousClause || !pIndexClause)
+        return false;
 
     // Perform the merge.
     switch (nPreviousType)
@@ -671,7 +711,8 @@ bool TriggerSummaryViewModel::HandlePreviousType(TriggerSummaryViewModel::Trigge
         case RC_CONDITION_SUB_SOURCE:
             // B - dB = 2  =>  B increased by 2
             // db - B = 2  =>  B decreased by 2
-            if (pPreviousClause && pPreviousClause->pCondition->oper == RC_OPERATOR_NONE &&
+            if (pPreviousClause->pCondition->oper == RC_OPERATOR_NONE &&
+                rc_operand_is_memref(&pClause.pCondition->operand1) &&
                 pClause.pCondition->operand1.value.memref->value.memref_type == RC_MEMREF_TYPE_MODIFIED_MEMREF)
             {
                 GSL_SUPPRESS_TYPE1 const auto* pModifiedMemref =
@@ -679,16 +720,53 @@ bool TriggerSummaryViewModel::HandlePreviousType(TriggerSummaryViewModel::Trigge
 
                 if (IsSameMemoryReference(pModifiedMemref->modifier, pPreviousClause->pCondition->operand1))
                 {
+                    std::wstring sNewOperation;
+
                     if (pPreviousClause->pCondition->operand1.type == RC_OPERAND_DELTA &&
                         pModifiedMemref->modifier.type == RC_OPERAND_ADDRESS)
                     {
-                        return MergeClauses(pClause, *pPreviousClause, nClauseIndex - 1, TriggerClauseType::Changed, L"increased by");
+                        sNewOperation = L"increased by";
                     }
-
-                    if (pPreviousClause->pCondition->operand1.type == RC_OPERAND_ADDRESS &&
+                    else if (pPreviousClause->pCondition->operand1.type == RC_OPERAND_ADDRESS &&
                         pModifiedMemref->modifier.type == RC_OPERAND_DELTA)
                     {
-                        return MergeClauses(pClause, *pPreviousClause, nClauseIndex - 1, TriggerClauseType::Changed, L"decreased by");
+                        sNewOperation = L"decreased by";
+                    }
+
+                    if (!sNewOperation.empty())
+                    {
+                        switch (pClause.pCondition->oper)
+                        {
+                            case RC_OPERATOR_NE:
+                                sNewOperation += L" anything but";
+                                break;
+
+                            case RC_OPERATOR_GE:
+                                sNewOperation += L" at least";
+                                break;
+
+                            case RC_OPERATOR_GT:
+                                sNewOperation += L" more than";
+                                break;
+
+                            case RC_OPERATOR_LE:
+                                sNewOperation += L" at most";
+                                break;
+
+                            case RC_OPERATOR_LT:
+                                sNewOperation += L" less than";
+                                break;
+                        }
+
+                        pClause.SetOperation(sNewOperation);
+
+                        MergeAddSourceIndices(*pIndexClause, *pPreviousClause, pClause);
+
+                        pClause.nType = TriggerClauseType::Changed;
+                        HandleTally(pClause, *pClause.pCondition);
+
+                        m_vClauses.RemoveAt(nClauseIndex - 1);
+                        return true;
                     }
                 }
             }
@@ -696,38 +774,27 @@ bool TriggerSummaryViewModel::HandlePreviousType(TriggerSummaryViewModel::Trigge
             _FALLTHROUGH; /* to RC_CONDITION_ADD_SOURCE */
 
         case RC_CONDITION_ADD_SOURCE:
-            if (pPreviousClause)
-            {
-                // Merge into pClause. Discard pPreviousClause.
-                MergeReferences(pClause, *pPreviousClause);
-                if (!ra::util::String::StartsWith(pClause.GetReference(), L"Sum of "))
-                    pClause.SetReference(L"Sum of " + pClause.GetReference());
+            // Merge into pClause.
+            MergeReferences(pClause, *pPreviousClause);
+            if (!ra::util::String::StartsWith(pClause.GetReference(), L"Sum of "))
+                pClause.SetReference(L"Sum of " + pClause.GetReference());
 
-                MergeIndices(pClause, *pPreviousClause);
-                vClauses.RemoveAt(nClauseIndex - 1);
+            MergeAddSourceIndices(*pIndexClause, *pPreviousClause, pClause);
+ 
+            // Discard pPreviousClause.
+            vClauses.RemoveAt(nClauseIndex - 1);
 
-                // Return false so caller will try to merge comparison with delta.
-                return false;
-            }
-            break;
+            // Return false so caller will try to merge comparison with delta.
+            return false;
 
         case RC_CONDITION_AND_NEXT:
+            MergeIndices(*pIndexClause, pClause);
+            pClause.SetIndices(L"AND");
+            break;
+
         case RC_CONDITION_OR_NEXT:
-            // AndNext and OrNext don't actually merge conditions, so find the first element of the chain that actually has indices.
-            // ASSERT: pPreviousClause is already pointing at vClauses.GetItemAt(nClauseIndex - 1), so start at -2.
-            for (gsl::index nIndex = nClauseIndex - 2; nIndex >= 0; --nIndex)
-            {
-                auto* pParentClause = vClauses.GetItemAt(nIndex);
-                if (pParentClause && !rc_condition_is_combining(pParentClause->pCondition))
-                    break;
-
-                pPreviousClause = pParentClause;
-            }
-
-            if (pPreviousClause != nullptr)
-                MergeIndices(*pPreviousClause, pClause);
-
-            pClause.SetIndices(nPreviousType == RC_CONDITION_OR_NEXT ? L"OR" : L"AND");
+            MergeIndices(*pIndexClause, pClause);
+            pClause.SetIndices(L"OR");
             break;
 
         default:

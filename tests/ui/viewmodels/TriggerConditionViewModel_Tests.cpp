@@ -13,6 +13,7 @@
 #include "tests\devkit\services\mocks\MockConfiguration.hh"
 #include "tests\devkit\testutil\MemoryAsserts.hh"
 #include "tests\devkit\testutil\RequirementAsserts.hh"
+#include "tests\mocks\MockEditorTheme.hh"
 #include "tests\mocks\MockGameContext.hh"
 
 #include <rcheevos\src\runtime\rc_condition.h>
@@ -2074,8 +2075,7 @@ public:
     TEST_METHOD(TestUpdateRowColor)
     {
         TriggerConditionViewModelHarness condition;
-        ra::ui::EditorTheme pTheme;
-        ra::services::ServiceLocator::ServiceOverride<ra::ui::EditorTheme> pThemeOverride(&pTheme);
+        ra::ui::mocks::MockEditorTheme pTheme;
         const auto nDefaultColor = ra::to_unsigned(TriggerConditionViewModel::RowColorProperty.GetDefaultValue());
 
         const std::string sInput = "R:0xH0000=1_P:0xH0001=1_0xH0002=1(2)_0xH0003=1_R:0xH0004=1.2.";

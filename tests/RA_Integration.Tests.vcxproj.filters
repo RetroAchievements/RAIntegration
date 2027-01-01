@@ -476,5 +476,8 @@
     <ClInclude Include="mocks\MockLoginService.hh">
       <Filter>Mocks</Filter>
     </ClInclude>
+    <ClInclude Include="mocks\MockEditorTheme.hh">
+      <Filter>Mocks</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>
